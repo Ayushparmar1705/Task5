@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { getStickySectionProgress, prefersReducedMotion } from '../../utils/scrollProgress.js';
 
 const STEP_POSES = [
-  { origin: '64% 58%', tx: -14, ty: -2, scale: 1.52, dotX: 44, dotY: 57 },
-  { origin: '54% 70%', tx: -8, ty: -8, scale: 1.58, dotX: 40, dotY: 66 },
-  { origin: '48% 42%', tx: -4, ty: 4, scale: 1.62, dotX: 38, dotY: 43 },
-  { origin: '45% 56%', tx: -2, ty: -2, scale: 1.66, dotX: 37, dotY: 55 },
+  { origin: '32% 66%', tx: 6, ty: -8, scale: 1.5, dotX: 37.7, dotY: 64.9 },
+  { origin: '44% 74%', tx: -2, ty: -12, scale: 1.56, dotX: 40.3, dotY: 67.8 },
+  { origin: '54% 46%', tx: -16, ty: 2, scale: 1.6, dotX: 41.2, dotY: 48.8 },
+  { origin: '50% 62%', tx: -12, ty: -6, scale: 1.64, dotX: 40.3, dotY: 60.1 },
 ];
 
 function lerp(a, b, t) {
@@ -114,8 +114,8 @@ export default function DesignSection() {
         <div className="absolute inset-0 overflow-hidden">
           <img
             data-editable="home-design-backdrop-image"
-            src="/images/hero-unveiled-04.webp"
-            alt="Marengo Solare GT 1964 front-right three-quarter view beneath gallery skylight"
+            src="/images/design-angle.webp"
+            alt="Marengo Solare GT 1964 elevated left-side three-quarter view inside the travertine gallery"
             className="h-full w-full object-cover transition-transform duration-[820ms] ease-[var(--ease-luxury)] will-change-transform"
             style={{
               transformOrigin: pose.origin,

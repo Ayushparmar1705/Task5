@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '../../utils/scrollProgress.js';
 import { useDomeCurve } from '../../utils/useDomeCurve.js';
 
-function getViewportTravelProgress(el, startRatio = 0.92, endRatio = 0.25) {
+function getViewportTravelProgress(el, startRatio = 0.8, endRatio = 0.36) {
   if (!el) return 0;
   const rect = el.getBoundingClientRect();
   const vh = window.innerHeight || 900;
@@ -10,6 +10,16 @@ function getViewportTravelProgress(el, startRatio = 0.92, endRatio = 0.25) {
   const endY = vh * endRatio;
   const raw = (startY - rect.top) / Math.max(1, startY - endY);
   return Math.max(0, Math.min(1, raw));
+}
+
+function getCurtainStyle(progress, direction) {
+  const sweep = progress * (100 + progress * 26) * direction;
+  const skew = -direction * progress * 22;
+
+  return {
+    transform: `translate3d(${sweep.toFixed(3)}%, 0, 0) skewX(${skew.toFixed(3)}deg)`,
+    opacity: Math.min(1, (1 - progress) / 0.45),
+  };
 }
 
 export default function AtelierSection() {
@@ -20,9 +30,11 @@ export default function AtelierSection() {
   const [sectionTravel, setSectionTravel] = useState(0);
   const [card1Target, setCard1Target] = useState(0);
   const [card2Target, setCard2Target] = useState(0);
+  const [card1Parallax, setCard1Parallax] = useState(0);
+  const [card2Parallax, setCard2Parallax] = useState(0);
   const [card1Progress, setCard1Progress] = useState(0);
   const [card2Progress, setCard2Progress] = useState(0);
-  const curtainAnimRef = useRef({ c1: 0, c2: 0, raf: null });
+  const animRef = useRef({ c1: 0, c2: 0, raf: null });
   const activeTopCurve = useDomeCurve(sectionRef, 0.68);
 
   useEffect(() => {
@@ -35,8 +47,13 @@ export default function AtelierSection() {
         setSectionTravel(travel);
       }
 
-      setCard1Target(getViewportTravelProgress(card1Ref.current, 0.9, 0.24));
-      setCard2Target(getViewportTravelProgress(card2Ref.current, 0.9, 0.24));
+      // Measure stationary containers so the reveal cannot move its own trigger.
+      setCard1Target(getViewportTravelProgress(card1Ref.current));
+      setCard2Target(getViewportTravelProgress(card2Ref.current));
+
+      // Gentle full-span vertical parallax while scrolling past each card
+      setCard1Parallax(getViewportTravelProgress(card1Ref.current, 0.98, 0.05));
+      setCard2Parallax(getViewportTravelProgress(card2Ref.current, 0.98, 0.05));
     };
 
     onScroll();
@@ -50,16 +67,19 @@ export default function AtelierSection() {
 
   const reduced = prefersReducedMotion();
 
-  // Smooth spring damping on both pleated linen curtains for natural fabric glide & gather
+  // Brief damping follows scroll in either direction without autoplaying the reveal.
   useEffect(() => {
-    const anim = curtainAnimRef.current;
+    const anim = animRef.current;
     if (reduced) {
       anim.c1 = card1Target;
       anim.c2 = card2Target;
       return undefined;
     }
 
-    const step = () => {
+    let previousTime = performance.now();
+    const step = (time) => {
+      const damping = 1 - Math.exp(-Math.min(time - previousTime, 64) / 45);
+      previousTime = time;
       const d1 = card1Target - anim.c1;
       const d2 = card2Target - anim.c2;
       if (Math.abs(d1) < 0.001 && Math.abs(d2) < 0.001) {
@@ -70,8 +90,8 @@ export default function AtelierSection() {
         anim.raf = null;
         return;
       }
-      anim.c1 += d1 * 0.14;
-      anim.c2 += d2 * 0.14;
+      anim.c1 += d1 * damping;
+      anim.c2 += d2 * damping;
       setCard1Progress(anim.c1);
       setCard2Progress(anim.c2);
       anim.raf = window.requestAnimationFrame(step);
@@ -91,17 +111,15 @@ export default function AtelierSection() {
 
   const marqueeScrollShift = reduced ? 0 : -(sectionTravel * 12);
 
-  // Smooth cloth curtain draw with subtle pleat gather & natural trailing sway
-  const shownC1 = reduced ? card1Target : card1Progress;
-  const shownC2 = reduced ? card2Target : card2Progress;
-  const eased1 = reduced ? 1 : 1 - Math.pow(1 - shownC1, 2.2);
-  const eased2 = reduced ? 1 : 1 - Math.pow(1 - shownC2, 2.2);
-  const card1CurtainX = eased1 * 108;
-  const card2CurtainX = -(eased2 * 108);
-  const card1Sway = reduced ? 0 : Math.sin(eased1 * Math.PI) * 2.4;
-  const card2Sway = reduced ? 0 : -(Math.sin(eased2 * Math.PI) * 2.4);
-  const card1Gather = 1 - eased1 * 0.12;
-  const card2Gather = 1 - eased2 * 0.12;
+  // Reference at 20–22s: one full-width sheet sweeps right, then the next sweeps left.
+  const shownC1 = reduced ? 1 : card1Progress;
+  const shownC2 = reduced ? 1 : card2Progress;
+  const img1Scale = reduced ? 1 : 1.07 - shownC1 * 0.03;
+  const img2Scale = reduced ? 1 : 1.07 - shownC2 * 0.03;
+  const caption1Rise = (1 - shownC1) * 0.6;
+  const caption2Rise = (1 - shownC2) * 0.6;
+  const caption1Opacity = Math.max(0, Math.min(1, (shownC1 - 0.2) / 0.6));
+  const caption2Opacity = Math.max(0, Math.min(1, (shownC2 - 0.2) / 0.6));
 
   const topArchDip = (109 - activeTopCurve * 101).toFixed(1);
   const topDomeFillPath = `M0,110 C380,${topArchDip} 1060,${topArchDip} 1440,110 L1440,110 L0,110 Z`;
@@ -119,7 +137,7 @@ export default function AtelierSection() {
       ref={sectionRef}
       data-page-id="home"
       data-section-id="home-atelier"
-      className="relative bg-[var(--color-background)] pt-8 pb-[clamp(6rem,11vw,10rem)]"
+      className="relative overflow-x-clip bg-[var(--color-background)] pt-8 pb-[clamp(6rem,11vw,10rem)]"
     >
       {/* Top dome arch that morphs immediately into a straight line on arrival */}
       <div
@@ -143,10 +161,8 @@ export default function AtelierSection() {
         className="pointer-events-none w-full overflow-hidden pt-6 pb-12 will-change-transform"
         aria-hidden="true"
       >
-        <div
-          style={{ transform: `translate3d(${marqueeScrollShift.toFixed(2)}%, 0, 0)` }}
-        >
-          <div className="atelier-marquee-track">
+        <div style={{ transform: `translate3d(${marqueeScrollShift.toFixed(2)}%, 0, 0)` }}>
+          <div className="atelier-marquee-track flex w-max will-change-transform">
             <div className={marqueeGroupClass}>
               <span className={marqueeItemClass}>COACHBUILT</span>
               <span className={marqueeSepClass} />
@@ -171,7 +187,7 @@ export default function AtelierSection() {
         </div>
       </div>
 
-      <div className="mx-auto w-[min(100%-3rem,86rem)]">
+      <div className="mx-auto w-[min(100%-2.5rem,90rem)]">
         <div className="mb-[clamp(2.5rem,5vw,4rem)] max-w-[36rem]">
           <span
             data-editable="home-atelier-eyebrow"
@@ -196,86 +212,95 @@ export default function AtelierSection() {
           </h2>
         </div>
 
-        {/* Card 1: Aluminium Coachwork with right-sweeping pleated curtain */}
+        {/* Aluminium coachwork: the linen sheet pulls off to the right. */}
         <article
           ref={card1Ref}
-          className="relative mb-[clamp(2rem,5vw,4rem)] aspect-video w-[min(100%,66rem)] overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface)]"
+          className="atelier-card relative isolate mb-[clamp(2rem,5vw,4rem)] aspect-video w-[min(100%,80rem)] overflow-hidden rounded-[0.35rem] border border-[var(--color-border)] bg-[var(--color-surface)]"
         >
           <div className="absolute inset-0">
             <img
               data-editable="home-atelier-card1-image"
               src="/images/atelier-coachwork.webp"
-              alt="Hand-beaten aluminium nose of the Marengo Solare GT emerging from beneath a linen dust sheet"
-              className="h-full w-full object-cover will-change-transform"
+              alt="Hand-beaten aluminium nose of the Marengo Solare GT emerging from beneath a draped linen dust sheet"
+              className="atelier-card__image h-full w-full object-cover will-change-transform"
               style={{
-                transform: `translate3d(0, ${((0.5 - card1Progress) * 6).toFixed(2)}%, 0) scale(1.06)`,
+                transform: `translate3d(0, ${reduced ? 0 : ((0.5 - card1Parallax) * 2.5).toFixed(2)}%, 0) scale(${img1Scale.toFixed(4)})`,
               }}
             />
           </div>
+          {/* Above the image, scrim and caption; never intercepts image editing. */}
           <div
-            className="pleated-linen-bg pointer-events-none absolute inset-0 z-[2] shadow-[-1.5rem_0_3rem_var(--color-shadow-ink)] will-change-transform"
+            className="atelier-curtain atelier-curtain--right"
             aria-hidden="true"
-            style={{
-              transform: `translate3d(${card1CurtainX.toFixed(1)}%, 0, 0) skewX(${card1Sway.toFixed(2)}deg) scaleX(${card1Gather.toFixed(3)})`,
-            }}
+            style={getCurtainStyle(shownC1, 1)}
           />
           <div
             className="pointer-events-none absolute inset-0 z-[3] bg-[linear-gradient(to_top,var(--color-scrim-deep)_0%,transparent_55%)]"
             aria-hidden="true"
           />
-          <div className="pointer-pass-shell relative z-[4] flex h-full items-end gap-[1.15rem] p-[clamp(1.5rem,3vw,2.75rem)]">
+          <div
+            className="atelier-card__caption pointer-pass-shell relative z-[4] flex h-full items-end gap-6 p-[clamp(2rem,4vw,3.5rem)] will-change-[opacity,transform]"
+            style={{
+              opacity: caption1Opacity,
+              transform: `translate3d(0, ${caption1Rise.toFixed(2)}rem, 0)`,
+            }}
+          >
             <strong
               data-editable="home-atelier-card1-number"
-              className="font-display text-[clamp(2.4rem,5vw,4.4rem)] leading-[0.9] font-light text-[var(--color-text)]"
+              className="font-display text-[clamp(3.6rem,7vw,5.8rem)] leading-[0.84] font-light tracking-[-0.015em] text-[var(--color-text)]"
             >
               1,650
             </strong>
             <span
               data-editable="home-atelier-card1-label"
-              className="max-w-[14rem] font-mono text-[0.68rem] leading-[1.45] tracking-[0.16em] text-[var(--color-text)] opacity-90"
+              className="max-w-[15rem] pb-1 font-mono text-[0.7rem] leading-[1.45] tracking-[0.16em] text-[var(--color-text)] opacity-90"
             >
               HOURS OF HAND-BEATEN ALUMINIUM
             </span>
           </div>
         </article>
 
-        {/* Card 2: Hand-Rubbed Lacquer with left-sweeping pleated curtain */}
+        {/* Hand-rubbed lacquer: the second sheet pulls off to the left. */}
         <article
           ref={card2Ref}
-          className="relative mb-0 ml-auto aspect-video w-[min(100%,66rem)] overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface)]"
+          className="atelier-card relative isolate mb-0 ml-auto aspect-video w-[min(100%,80rem)] overflow-hidden rounded-[0.35rem] border border-[var(--color-border)] bg-[var(--color-surface)]"
         >
           <div className="absolute inset-0">
             <img
               data-editable="home-atelier-card2-image"
               src="/images/atelier-lacquer.webp"
-              alt="Rear three-quarter view of the Marengo Solare GT in Blu Notte lacquer"
-              className="h-full w-full object-cover will-change-transform"
+              alt="Rear three-quarter view of the Marengo Solare GT in Blu Notte lacquer with ivory linen billowing overhead"
+              className="atelier-card__image h-full w-full object-cover will-change-transform"
               style={{
-                transform: `translate3d(0, ${((0.5 - card2Progress) * 6).toFixed(2)}%, 0) scale(1.06)`,
+                transform: `translate3d(0, ${reduced ? 0 : ((0.5 - card2Parallax) * 2.5).toFixed(2)}%, 0) scale(${img2Scale.toFixed(4)})`,
               }}
             />
           </div>
           <div
-            className="pleated-linen-bg pointer-events-none absolute inset-0 z-[2] shadow-[1.5rem_0_3rem_var(--color-shadow-ink)] will-change-transform"
+            className="atelier-curtain atelier-curtain--left"
             aria-hidden="true"
-            style={{
-              transform: `translate3d(${card2CurtainX.toFixed(1)}%, 0, 0) skewX(${card2Sway.toFixed(2)}deg) scaleX(${card2Gather.toFixed(3)})`,
-            }}
+            style={getCurtainStyle(shownC2, -1)}
           />
           <div
             className="pointer-events-none absolute inset-0 z-[3] bg-[linear-gradient(to_top,var(--color-scrim-deep)_0%,transparent_55%)]"
             aria-hidden="true"
           />
-          <div className="pointer-pass-shell relative z-[4] flex h-full items-end justify-end gap-[1.15rem] p-[clamp(1.5rem,3vw,2.75rem)]">
+          <div
+            className="atelier-card__caption pointer-pass-shell relative z-[4] flex h-full items-end justify-end gap-6 p-[clamp(2rem,4vw,3.5rem)] will-change-[opacity,transform]"
+            style={{
+              opacity: caption2Opacity,
+              transform: `translate3d(0, ${caption2Rise.toFixed(2)}rem, 0)`,
+            }}
+          >
             <strong
               data-editable="home-atelier-card2-number"
-              className="font-display text-[clamp(2.4rem,5vw,4.4rem)] leading-[0.9] font-light text-[var(--color-text)]"
+              className="font-display text-[clamp(3.6rem,7vw,5.8rem)] leading-[0.84] font-light tracking-[-0.015em] text-[var(--color-text)]"
             >
               14
             </strong>
             <span
               data-editable="home-atelier-card2-label"
-              className="max-w-[14rem] font-mono text-[0.68rem] leading-[1.45] tracking-[0.16em] text-[var(--color-text)] opacity-90"
+              className="max-w-[15rem] pb-1 font-mono text-[0.7rem] leading-[1.45] tracking-[0.16em] text-[var(--color-text)] opacity-90"
             >
               COATS OF BLU NOTTE, RUBBED BACK BY HAND
             </span>

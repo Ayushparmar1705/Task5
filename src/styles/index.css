@@ -37,13 +37,14 @@
   --color-veil-sheen-strong: color-mix(in srgb, var(--color-surface-alt) 48%, transparent);
   --color-veil-sheen-mid: color-mix(in srgb, var(--color-surface-alt-hover) 28%, transparent);
   --color-shadow-ink: color-mix(in srgb, var(--color-background) 65%, transparent);
-  --color-vignette: linear-gradient(
-    to bottom,
-    var(--color-scrim-mid) 0%,
-    var(--color-scrim-soft) 38%,
-    var(--color-scrim-soft) 68%,
-    var(--color-scrim-deep) 100%
-  );
+  --color-linen-fold: color-mix(in srgb, var(--color-muted-on-light) 18%, transparent);
+  --color-linen-thread: color-mix(in srgb, var(--color-muted-on-light) 5%, transparent);
+  --color-linen-light: color-mix(in srgb, var(--color-text) 55%, transparent);
+  --color-vignette: linear-gradient(to bottom,
+      var(--color-scrim-mid) 0%,
+      var(--color-scrim-soft) 38%,
+      var(--color-scrim-soft) 68%,
+      var(--color-scrim-deep) 100%);
 
   --color-success: #2f7d4d;
   --color-error: #b33838;
@@ -76,6 +77,7 @@
 }
 
 @layer base {
+
   *,
   *::before,
   *::after {
@@ -147,22 +149,10 @@
   paint-order: stroke fill;
 }
 
-.pleated-linen-bg {
-  background: repeating-linear-gradient(
-    90deg,
-    var(--color-surface-alt) 0,
-    var(--color-surface-alt) 2.2rem,
-    var(--color-surface-alt-hover) 2.2rem,
-    var(--color-surface-alt-hover) 4.4rem
-  );
-}
-
 .hero-veil-glow {
-  background: radial-gradient(
-    ellipse 34% 24% at 44% 58%,
-    var(--color-highlight-soft) 0%,
-    transparent 70%
-  );
+  background: radial-gradient(ellipse 34% 24% at 44% 58%,
+      var(--color-highlight-soft) 0%,
+      transparent 70%);
   mix-blend-mode: screen;
   animation: veilPulse 3.6s ease-in-out infinite;
 }
@@ -172,51 +162,188 @@
   transform-origin: center bottom;
 }
 
+.hero-gallery__shot,
+.hero-gallery__fabric {
+  position: absolute;
+  inset: 0;
+}
+
+.hero-gallery__shot {
+  will-change: transform, opacity;
+  transform-origin: 50% 60%;
+}
+
+.hero-gallery__media,
+.hero-gallery__cloth-mesh {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.hero-gallery__cloth-mesh {
+  pointer-events: none;
+}
+
+.hero-gallery__reflection {
+  mask-image: linear-gradient(to bottom, transparent 70%, var(--color-background) 85%);
+  pointer-events: none;
+}
+
+.hero-camera-nav {
+  position: absolute;
+  z-index: 25;
+  left: 50%;
+  bottom: 1.2rem;
+  transform: translateX(-50%);
+  display: flex;
+  gap: clamp(1rem, 3vw, 3rem);
+  white-space: nowrap;
+}
+
+.hero-camera-nav button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  color: var(--color-text);
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 200ms, border-color 200ms;
+}
+
+.hero-camera-nav button:hover,
+.hero-camera-nav button[aria-pressed='true'] {
+  opacity: 1;
+  border-color: var(--color-highlight);
+}
+
+.hero-camera-nav button>span:first-child {
+  color: var(--color-highlight);
+}
+
+/* Keep the whole car and billowing sheet visible on portrait screens. */
+@media (max-aspect-ratio: 1/1) {
+  .hero-gallery__media {
+    object-fit: contain;
+    object-position: 50% 54%;
+  }
+
+  .hero-drag-handle {
+    max-width: 45vw;
+    top: 29% !important;
+    left: 0.75rem !important;
+  }
+
+  .hero-trajectory {
+    display: none;
+  }
+
+  .hero-finale-details {
+    position: absolute;
+    right: 0;
+    bottom: 2rem;
+    margin: 0;
+  }
+
+  .hero-drag-handle [data-editable] {
+    font-size: 0.55rem;
+    letter-spacing: 0.1em;
+  }
+
+  .hero-camera-nav {
+    bottom: 3.6rem;
+    gap: 1.2rem;
+  }
+
+  .hero-camera-nav button {
+    gap: 0.35rem;
+    font-size: 0.55rem;
+  }
+}
+
 .atelier-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
   animation: atelierMarqueeRtl 34s linear infinite;
 }
 
-.design-tab-btn::after,
-.spec-row-btn::after {
+/* Full-width linen sheets: opposing, scroll-driven sweeps inside each photo. */
+.atelier-curtain {
+  position: absolute;
+  inset: -1px;
+  z-index: 5;
+  pointer-events: none;
+  transform-origin: 50% 0;
+  will-change: transform, opacity;
+  background-color: var(--color-surface-alt);
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 2px, var(--color-linen-thread) 3px, transparent 4px),
+    repeating-linear-gradient(90deg, transparent 0 2px, var(--color-linen-thread) 3px, transparent 4px),
+    repeating-linear-gradient(96deg,
+      transparent 0%,
+      var(--color-linen-light) 2%,
+      var(--color-linen-fold) 3.5%,
+      transparent 5%,
+      var(--color-linen-light) 8%,
+      transparent 11%);
+  box-shadow: 0 0 2rem var(--color-shadow-ink);
+}
+
+.atelier-curtain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg,
+    var(--color-linen-light), transparent 38%, var(--color-linen-fold) 72%, transparent);
+}
+
+.design-tab-btn::after {
   content: '';
   position: absolute;
   left: 0;
   bottom: -1px;
   width: 100%;
+  height: 1.5px;
   background: var(--color-highlight);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--duration-med) var(--ease-luxury);
 }
 
-.design-tab-btn::after {
-  height: 1.5px;
-}
-
-.spec-row-btn::after {
-  height: 1px;
-}
-
-.design-tab-btn.is-active::after,
-.spec-row-btn.is-active::after {
+.design-tab-btn.is-active::after {
   transform: scaleX(1);
 }
 
 @keyframes veilPulse {
+
   0%,
   100% {
     opacity: 0.45;
   }
+
   50% {
     opacity: 0.85;
   }
 }
 
 @keyframes clothBreathe {
+
   0%,
   100% {
     filter: brightness(1);
   }
+
   50% {
     filter: brightness(1.04);
   }
@@ -226,12 +353,25 @@
   0% {
     transform: translate3d(0, 0, 0);
   }
+
   100% {
     transform: translate3d(-50%, 0, 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
+  .atelier-curtain {
+    display: none;
+  }
+
+  .atelier-card__image,
+  .atelier-card__caption {
+    transform: none !important;
+    opacity: 1 !important;
+    will-change: auto;
+  }
+
   *,
   *::before,
   *::after {

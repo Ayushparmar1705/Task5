@@ -163,7 +163,7 @@ export default function SpecificationSection() {
           <path
             d={domeStrokePath}
             fill="none"
-            stroke="var(--color-highlight-soft)"
+            stroke="var(--color-border)"
             strokeWidth="1.5"
             vectorEffect="non-scaling-stroke"
           />
@@ -400,9 +400,9 @@ export default function SpecificationSection() {
                 type="button"
                 role="option"
                 aria-selected={activeIndex === 0}
-                className={`spec-row-btn relative flex min-h-[3.75rem] w-full cursor-pointer items-center justify-between gap-4 border-0 border-b border-[var(--color-border)] bg-transparent py-4 text-left transition-[opacity,color,border-color] duration-[480ms] ease-[var(--ease-luxury)] hover:border-b-[var(--color-highlight-soft)] hover:text-[var(--color-text)] hover:opacity-100 ${
+                className={`relative flex min-h-[3.75rem] w-full cursor-pointer items-center justify-between gap-4 border-0 border-b border-[var(--color-border)] bg-transparent py-4 text-left transition-[opacity,color] duration-[480ms] ease-[var(--ease-luxury)] hover:text-[var(--color-text)] hover:opacity-100 ${
                   activeIndex === 0
-                    ? 'is-active border-b-[var(--color-highlight-soft)] text-[var(--color-text)] opacity-100'
+                    ? 'text-[var(--color-text)] opacity-100'
                     : activeIndex >= 0
                       ? 'text-[var(--color-text)] opacity-76'
                       : 'text-[var(--color-muted)] opacity-34'
@@ -424,7 +424,7 @@ export default function SpecificationSection() {
                   </span>
                   <em
                     data-editable="home-spec-row1-unit"
-                    className="font-serif text-[1.05rem] italic text-[var(--color-highlight)]"
+                    className="font-serif text-[1.05rem] italic text-[var(--color-text)] opacity-75"
                   >
                     L
                   </em>
@@ -435,9 +435,9 @@ export default function SpecificationSection() {
                 type="button"
                 role="option"
                 aria-selected={activeIndex === 1}
-                className={`spec-row-btn relative flex min-h-[3.75rem] w-full cursor-pointer items-center justify-between gap-4 border-0 border-b border-[var(--color-border)] bg-transparent py-4 text-left transition-[opacity,color,border-color] duration-[480ms] ease-[var(--ease-luxury)] hover:border-b-[var(--color-highlight-soft)] hover:text-[var(--color-text)] hover:opacity-100 ${
+                className={`relative flex min-h-[3.75rem] w-full cursor-pointer items-center justify-between gap-4 border-0 border-b border-[var(--color-border)] bg-transparent py-4 text-left transition-[opacity,color] duration-[480ms] ease-[var(--ease-luxury)] hover:text-[var(--color-text)] hover:opacity-100 ${
                   activeIndex === 1
-                    ? 'is-active border-b-[var(--color-highlight-soft)] text-[var(--color-text)] opacity-100'
+                    ? 'text-[var(--color-text)] opacity-100'
                     : activeIndex >= 1
                       ? 'text-[var(--color-text)] opacity-76'
                       : 'text-[var(--color-muted)] opacity-34'
@@ -459,7 +459,7 @@ export default function SpecificationSection() {
                   </span>
                   <em
                     data-editable="home-spec-row2-unit"
-                    className="font-serif text-[1.05rem] italic text-[var(--color-highlight)]"
+                    className="font-serif text-[1.05rem] italic text-[var(--color-text)] opacity-75"
                   >
                     hp
                   </em>
@@ -470,9 +470,9 @@ export default function SpecificationSection() {
                 type="button"
                 role="option"
                 aria-selected={activeIndex === 2}
-                className={`spec-row-btn relative flex min-h-[3.75rem] w-full cursor-pointer items-center justify-between gap-4 border-0 border-b border-[var(--color-border)] bg-transparent py-4 text-left transition-[opacity,color,border-color] duration-[480ms] ease-[var(--ease-luxury)] hover:border-b-[var(--color-highlight-soft)] hover:text-[var(--color-text)] hover:opacity-100 ${
+                className={`relative flex min-h-[3.75rem] w-full cursor-pointer items-center justify-between gap-4 border-0 border-b border-[var(--color-border)] bg-transparent py-4 text-left transition-[opacity,color] duration-[480ms] ease-[var(--ease-luxury)] hover:text-[var(--color-text)] hover:opacity-100 ${
                   activeIndex === 2
-                    ? 'is-active border-b-[var(--color-highlight-soft)] text-[var(--color-text)] opacity-100'
+                    ? 'text-[var(--color-text)] opacity-100'
                     : activeIndex >= 2
                       ? 'text-[var(--color-text)] opacity-76'
                       : 'text-[var(--color-muted)] opacity-34'
@@ -494,7 +494,7 @@ export default function SpecificationSection() {
                   </span>
                   <em
                     data-editable="home-spec-row3-unit"
-                    className="font-serif text-[1.05rem] italic text-[var(--color-highlight)]"
+                    className="font-serif text-[1.05rem] italic text-[var(--color-text)] opacity-75"
                   >
                     s
                   </em>
@@ -505,9 +505,9 @@ export default function SpecificationSection() {
                 type="button"
                 role="option"
                 aria-selected={activeIndex === 3}
-                className={`spec-row-btn relative flex min-h-[3.75rem] w-full cursor-pointer items-center justify-between gap-4 border-0 border-b border-[var(--color-border)] bg-transparent py-4 text-left transition-[opacity,color,border-color] duration-[480ms] ease-[var(--ease-luxury)] hover:border-b-[var(--color-highlight-soft)] hover:text-[var(--color-text)] hover:opacity-100 ${
+                className={`relative flex min-h-[3.75rem] w-full cursor-pointer items-center justify-between gap-4 border-0 border-b border-[var(--color-border)] bg-transparent py-4 text-left transition-[opacity,color] duration-[480ms] ease-[var(--ease-luxury)] hover:text-[var(--color-text)] hover:opacity-100 ${
                   activeIndex === 3
-                    ? 'is-active border-b-[var(--color-highlight-soft)] text-[var(--color-text)] opacity-100'
+                    ? 'text-[var(--color-text)] opacity-100'
                     : activeIndex >= 3
                       ? 'text-[var(--color-text)] opacity-76'
                       : 'text-[var(--color-muted)] opacity-34'
@@ -529,7 +529,7 @@ export default function SpecificationSection() {
                   </span>
                   <em
                     data-editable="home-spec-row4-unit"
-                    className="font-serif text-[1.05rem] italic text-[var(--color-highlight)]"
+                    className="font-serif text-[1.05rem] italic text-[var(--color-text)] opacity-75"
                   >
                     km/h
                   </em>
@@ -540,9 +540,9 @@ export default function SpecificationSection() {
                 type="button"
                 role="option"
                 aria-selected={activeIndex === 4}
-                className={`spec-row-btn relative flex min-h-[3.75rem] w-full cursor-pointer items-center justify-between gap-4 border-0 border-b border-[var(--color-border)] bg-transparent py-4 text-left transition-[opacity,color,border-color] duration-[480ms] ease-[var(--ease-luxury)] hover:border-b-[var(--color-highlight-soft)] hover:text-[var(--color-text)] hover:opacity-100 ${
+                className={`relative flex min-h-[3.75rem] w-full cursor-pointer items-center justify-between gap-4 border-0 border-b border-[var(--color-border)] bg-transparent py-4 text-left transition-[opacity,color] duration-[480ms] ease-[var(--ease-luxury)] hover:text-[var(--color-text)] hover:opacity-100 ${
                   activeIndex === 4
-                    ? 'is-active border-b-[var(--color-highlight-soft)] text-[var(--color-text)] opacity-100'
+                    ? 'text-[var(--color-text)] opacity-100'
                     : activeIndex >= 4
                       ? 'text-[var(--color-text)] opacity-76'
                       : 'text-[var(--color-muted)] opacity-34'
@@ -564,7 +564,7 @@ export default function SpecificationSection() {
                   </span>
                   <em
                     data-editable="home-spec-row5-unit"
-                    className="font-serif text-[1.05rem] italic text-[var(--color-highlight)]"
+                    className="font-serif text-[1.05rem] italic text-[var(--color-text)] opacity-75"
                   >
                     kg
                   </em>
@@ -575,9 +575,9 @@ export default function SpecificationSection() {
                 type="button"
                 role="option"
                 aria-selected={activeIndex === 5}
-                className={`spec-row-btn relative flex min-h-[3.75rem] w-full cursor-pointer items-center justify-between gap-4 border-0 border-b border-[var(--color-border)] bg-transparent py-4 text-left transition-[opacity,color,border-color] duration-[480ms] ease-[var(--ease-luxury)] hover:border-b-[var(--color-highlight-soft)] hover:text-[var(--color-text)] hover:opacity-100 ${
+                className={`relative flex min-h-[3.75rem] w-full cursor-pointer items-center justify-between gap-4 border-0 border-b border-[var(--color-border)] bg-transparent py-4 text-left transition-[opacity,color] duration-[480ms] ease-[var(--ease-luxury)] hover:text-[var(--color-text)] hover:opacity-100 ${
                   activeIndex === 5
-                    ? 'is-active border-b-[var(--color-highlight-soft)] text-[var(--color-text)] opacity-100'
+                    ? 'text-[var(--color-text)] opacity-100'
                     : activeIndex >= 5
                       ? 'text-[var(--color-text)] opacity-76'
                       : 'text-[var(--color-muted)] opacity-34'

@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', '.tmp', 'test-results', 'playwright-report']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -26,7 +26,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['test/**/*.js'],
+    files: ['test/**/*.js', 'tests/**/*.js', 'playwright.config.js'],
     languageOptions: {
       globals: globals.node,
     },

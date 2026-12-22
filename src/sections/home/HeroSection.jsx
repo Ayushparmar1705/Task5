@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import HeroClothReveal from '../../components/HeroClothReveal.jsx';
 import {
   formatReelTimecode,
   getStickySectionProgress,
@@ -41,9 +42,24 @@ export default function HeroSection() {
   const displayRef = useRef(0);
   const rafRef = useRef(null);
   const autoPlayRef = useRef(null);
+  const suppressClickRef = useRef(false);
+  const captureRef = useRef(null);
+  const shareTimerRef = useRef(null);
 
-  const reducedMotion = prefersReducedMotion();
+  const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
   const displayProgress = reducedMotion ? targetProgress : animatedProgress;
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = () => setReducedMotion(preference.matches);
+    preference.addEventListener('change', onChange);
+    return () => preference.removeEventListener('change', onChange);
+  }, []);
+
+  const updateProgress = useCallback((progress) => {
+    targetRef.current = progress;
+    setTargetProgress(progress);
+  }, []);
 
   const getScrollSpan = useCallback(() => {
     const track = trackRef.current;
@@ -55,7 +71,7 @@ export default function HeroSection() {
     (progress) => {
       const track = trackRef.current;
       if (!track) return;
-      const trackTop = track.offsetTop || 0;
+      const trackTop = track.getBoundingClientRect().top + window.scrollY;
       const targetTop = trackTop + progress * getScrollSpan();
       if (prefersReducedMotion()) {
         window.scrollTo({ top: targetTop, behavior: 'auto' });
@@ -66,20 +82,23 @@ export default function HeroSection() {
     [getScrollSpan]
   );
 
-  // Smooth spring-damped interpolation for silky natural cloth motion
+  // Frame-rate-independent exponential damping before posing the cloth and camera orbit.
   useEffect(() => {
     targetRef.current = targetProgress;
     if (reducedMotion) return undefined;
 
-    const step = () => {
+    let lastTick = performance.now();
+    const step = (now) => {
+      const dt = Math.min(0.05, Math.max(0.004, (now - lastTick) / 1000));
+      lastTick = now;
       const diff = targetRef.current - displayRef.current;
-      if (Math.abs(diff) < 0.0006) {
+      if (Math.abs(diff) < 0.00025) {
         displayRef.current = targetRef.current;
         setAnimatedProgress(targetRef.current);
         rafRef.current = null;
         return;
       }
-      displayRef.current += diff * 0.12;
+      displayRef.current += diff * (1 - Math.exp(-8.5 * dt));
       setAnimatedProgress(displayRef.current);
       rafRef.current = window.requestAnimationFrame(step);
     };
@@ -120,7 +139,7 @@ export default function HeroSection() {
       lastScrollTimeRef.current = now;
       setHasInteracted(true);
       setVelocityRate(Math.abs(rate) > 0.05 ? rate : 0);
-      setTargetProgress(p);
+      updateProgress(p);
 
       window.clearTimeout(settleTimer);
       settleTimer = window.setTimeout(() => setVelocityRate(0), 160);
@@ -128,14 +147,25 @@ export default function HeroSection() {
 
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
+    const initialFrame = window.requestAnimationFrame(onScroll);
     return () => {
+      window.cancelAnimationFrame(initialFrame);
       window.clearTimeout(settleTimer);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, []);
+  }, [updateProgress]);
 
-  useEffect(() => () => stopAutoPlay(), [stopAutoPlay]);
+  useEffect(() => {
+    window.addEventListener('wheel', stopAutoPlay, { passive: true });
+    window.addEventListener('touchstart', stopAutoPlay, { passive: true });
+    return () => {
+      stopAutoPlay();
+      window.removeEventListener('wheel', stopAutoPlay);
+      window.removeEventListener('touchstart', stopAutoPlay);
+    };
+  }, [stopAutoPlay]);
+  useEffect(() => () => window.clearTimeout(shareTimerRef.current), []);
 
   const handlePointerDown = (event) => {
     if (event.button !== undefined && event.button !== 0) return;
@@ -145,6 +175,7 @@ export default function HeroSection() {
     stopAutoPlay();
     setHasInteracted(true);
     setIsDragging(true);
+    suppressClickRef.current = false;
 
     dragStateRef.current = {
       active: true,
@@ -155,7 +186,9 @@ export default function HeroSection() {
       lastTime: performance.now(),
     };
 
-    event.currentTarget.setPointerCapture?.(event.pointerId);
+    const captureTarget = event.target.closest('.hero-drag-handle') || event.currentTarget;
+    captureRef.current = captureTarget;
+    captureTarget.setPointerCapture?.(event.pointerId);
   };
 
   const handlePointerMove = (event) => {
@@ -163,9 +196,12 @@ export default function HeroSection() {
     const width = stageRef.current?.clientWidth || window.innerWidth || 1200;
     const deltaX = event.clientX - dragStateRef.current.startX;
     const deltaY = event.clientY - dragStateRef.current.startY;
-    const distance = deltaX + deltaY * 0.45;
+    if (Math.hypot(deltaX, deltaY) > 5) suppressClickRef.current = true;
     const travelPx = Math.max(320, width * 0.45);
-    const next = Math.max(0, Math.min(1, dragStateRef.current.startProgress + distance / travelPx));
+    const horizontal = deltaX / travelPx;
+    const vertical = deltaY / Math.max(240, (stageRef.current?.clientHeight || window.innerHeight) * 0.56);
+    const distance = Math.abs(vertical) > Math.abs(horizontal) ? vertical : horizontal;
+    const next = Math.max(0, Math.min(1, dragStateRef.current.startProgress + distance));
 
     const now = performance.now();
     const dt = Math.max(16, now - dragStateRef.current.lastTime);
@@ -176,13 +212,17 @@ export default function HeroSection() {
     dragStateRef.current.lastProgress = next;
     dragStateRef.current.lastTime = now;
     lastScrollProgressRef.current = next;
-    setTargetProgress(next);
+    updateProgress(next);
     syncPageScrollToProgress(next);
   };
 
-  const endDrag = () => {
+  const endDrag = (event) => {
     if (!dragStateRef.current.active) return;
     dragStateRef.current.active = false;
+    if (captureRef.current?.hasPointerCapture(event.pointerId)) {
+      captureRef.current.releasePointerCapture(event.pointerId);
+    }
+    captureRef.current = null;
     setIsDragging(false);
     setVelocityRate(0);
   };
@@ -195,20 +235,19 @@ export default function HeroSection() {
 
     if (prefersReducedMotion()) {
       lastScrollProgressRef.current = goal;
-      setTargetProgress(goal);
+      updateProgress(goal);
       syncPageScrollToProgress(goal);
       return;
     }
 
-    const duration = 2000;
+    const duration = Math.max(600, 7200 * Math.abs(goal - start));
     const t0 = performance.now();
     const tick = (now) => {
       const elapsed = Math.min(1, (now - t0) / duration);
-      const eased = 1 - Math.pow(1 - elapsed, 3);
-      const value = start + (goal - start) * eased;
+      const value = start + (goal - start) * elapsed;
       setVelocityRate(goal > start ? 1.4 : -1.4);
       lastScrollProgressRef.current = value;
-      setTargetProgress(value);
+      updateProgress(value);
       syncPageScrollToProgress(value);
       if (elapsed < 1) {
         autoPlayRef.current = window.requestAnimationFrame(tick);
@@ -244,9 +283,17 @@ export default function HeroSection() {
       stopAutoPlay();
       setHasInteracted(true);
       lastScrollProgressRef.current = next;
-      setTargetProgress(next);
+      updateProgress(next);
       syncPageScrollToProgress(next);
     }
+  };
+
+  const selectCamera = (progress) => {
+    stopAutoPlay();
+    setHasInteracted(true);
+    lastScrollProgressRef.current = progress;
+    updateProgress(progress);
+    syncPageScrollToProgress(progress);
   };
 
   const handleShare = async () => {
@@ -268,57 +315,27 @@ export default function HeroSection() {
     } catch {
       setShareState('ready');
     }
-    window.setTimeout(() => setShareState('idle'), 2600);
+    window.clearTimeout(shareTimerRef.current);
+    shareTimerRef.current = window.setTimeout(() => setShareState('idle'), 2600);
   };
 
   const introFade = Math.max(0, 1 - displayProgress / 0.16);
   const introBlur = Math.min(18, displayProgress * 110);
 
   const actOneOpacity =
-    displayProgress > 0.06 && displayProgress < 0.38
-      ? Math.min(1, (displayProgress - 0.06) / 0.1, (0.38 - displayProgress) / 0.1)
+    displayProgress > 0.06 && displayProgress < 0.49
+      ? Math.min(1, (displayProgress - 0.06) / 0.1, (0.49 - displayProgress) / 0.08)
       : 0;
   const actTwoOpacity =
-    displayProgress >= 0.34 && displayProgress < 0.68
-      ? Math.min(1, (displayProgress - 0.34) / 0.1, (0.68 - displayProgress) / 0.1)
+    displayProgress >= 0.52 && displayProgress < 0.78
+      ? Math.min(1, (displayProgress - 0.52) / 0.08, (0.78 - displayProgress) / 0.08)
       : 0;
   const actThreeOpacity =
-    displayProgress >= 0.64 && displayProgress < 0.91
-      ? Math.min(1, (displayProgress - 0.64) / 0.1, (0.91 - displayProgress) / 0.08)
+    displayProgress >= 0.8 && displayProgress < 0.93
+      ? Math.min(1, (displayProgress - 0.8) / 0.04, (0.93 - displayProgress) / 0.04)
       : 0;
 
   const finaleOpacity = Math.max(0, Math.min(1, (displayProgress - 0.87) / 0.11));
-
-  // Immediate cloth-removal progression starting right from scroll 0.02 -> 0.90
-  const smoothStep = (edge0, edge1, x) => {
-    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-    return t * t * (3 - 2 * t);
-  };
-
-  const veil1Opacity = 1 - smoothStep(0.02, 0.2, displayProgress);
-  const veil2Opacity =
-    smoothStep(0.02, 0.16, displayProgress) * (1 - smoothStep(0.28, 0.46, displayProgress));
-  const peel2Opacity =
-    smoothStep(0.22, 0.4, displayProgress) * (1 - smoothStep(0.52, 0.7, displayProgress));
-  const peel3Opacity =
-    smoothStep(0.46, 0.64, displayProgress) * (1 - smoothStep(0.76, 0.92, displayProgress));
-  const unveiledOpacity = smoothStep(0.68, 0.88, displayProgress);
-
-  const veil2PeelPct = smoothStep(0.16, 0.44, displayProgress) * 115;
-  const peel3LiftMaskPct = smoothStep(0.72, 0.92, displayProgress) * 115;
-
-  const veil1Scale = 1.07 - displayProgress * 0.05;
-  const veil2PanX = (0.24 - displayProgress) * 4.5;
-  const peel2PanX = (0.46 - displayProgress) * 4.5;
-  const peel3PanX = (0.68 - displayProgress) * 4.5;
-  const unveiledPanX = (1 - displayProgress) * 4.2;
-  const unveiledScale = 1.05 - displayProgress * 0.05;
-
-  const clothBillow = reducedMotion ? 0 : Math.sin(displayProgress * Math.PI);
-  const clothLiftY = clothBillow * -1.8;
-  const clothFlutter = reducedMotion ? 0 : Math.sin(displayProgress * Math.PI * 3) * 0.9;
-
-  const underGlowOpacity = Math.max(0, 1 - displayProgress / 0.24);
 
   const arcHandle = getArcPoint(displayProgress);
   const speedDirection = velocityRate >= 0 ? '>>' : '<<';
@@ -331,111 +348,29 @@ export default function HeroSection() {
       ref={trackRef}
       data-page-id="home"
       data-section-id="home-hero"
-      className="relative min-h-[185svh] bg-[var(--color-background)] md:min-h-[220svh]"
+      className="hero-track relative min-h-[240svh] bg-[var(--color-background)] md:min-h-[320svh]"
     >
       <div
         ref={stageRef}
-        className={`sticky top-0 h-[100svh] w-full touch-pan-y select-none overflow-hidden bg-[var(--color-background)] ${
+        className={`hero-stage sticky top-0 h-[100svh] w-full touch-pan-y select-none overflow-hidden bg-[var(--color-background)] ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
+        onLostPointerCapture={endDrag}
       >
-        {/* 5-stage photorealistic WebP layers for selection-safe scroll & drag scrubbing */}
-        <div className="absolute inset-0 overflow-hidden">
-          <img
-            data-editable="home-hero-unveiled-image"
-            src="/images/hero-unveiled-04.webp"
-            alt="Marengo Solare GT 1964 Midnight Sapphire Blue grand tourer unveiled in a limestone gallery"
-            className="absolute inset-0 h-full w-full object-cover object-center will-change-[transform,opacity]"
-            style={{
-              opacity: 0.15 + unveiledOpacity * 0.85,
-              transform: `translate3d(${unveiledPanX.toFixed(2)}%, 0, 0) scale(${unveiledScale.toFixed(4)})`,
-            }}
-          />
-
-          <img
-            data-editable="home-hero-peel-image"
-            src="/images/hero-peel-03.webp"
-            alt="Linen dust sheet billowing off the front nose of the Marengo Solare GT"
-            className="absolute inset-0 h-full w-full object-cover object-center will-change-[transform,opacity]"
-            style={{
-              opacity: peel3Opacity,
-              pointerEvents: peel3Opacity > 0.05 ? 'auto' : 'none',
-              maskImage:
-                peel3LiftMaskPct > 2
-                  ? `linear-gradient(to bottom, var(--color-background) 0%, var(--color-background) ${Math.max(0, 100 - peel3LiftMaskPct).toFixed(1)}%, transparent ${Math.min(100, 118 - peel3LiftMaskPct).toFixed(1)}%)`
-                  : 'none',
-              WebkitMaskImage:
-                peel3LiftMaskPct > 2
-                  ? `linear-gradient(to bottom, var(--color-background) 0%, var(--color-background) ${Math.max(0, 100 - peel3LiftMaskPct).toFixed(1)}%, transparent ${Math.min(100, 118 - peel3LiftMaskPct).toFixed(1)}%)`
-                  : 'none',
-              transform: `translate3d(${peel3PanX.toFixed(2)}%, ${(clothLiftY * 1.4 - peel3LiftMaskPct * 0.08).toFixed(2)}%, 0) skewX(${(-clothFlutter * 0.75).toFixed(2)}deg) scale(1.03)`,
-            }}
-          />
-
-          <img
-            data-editable="home-hero-mid-peel-image"
-            src="/images/hero-peel-02.webp"
-            alt="Linen dust sheet pulled forward off the rear haunches and cabin of the Marengo Solare GT"
-            className="absolute inset-0 h-full w-full object-cover object-center will-change-[transform,opacity]"
-            style={{
-              opacity: peel2Opacity,
-              pointerEvents: peel2Opacity > 0.05 ? 'auto' : 'none',
-              transform: `translate3d(${peel2PanX.toFixed(2)}%, ${(clothLiftY * 0.9).toFixed(2)}%, 0) skewX(${(clothFlutter * 0.65).toFixed(2)}deg) scale(1.03)`,
-            }}
-          />
-
-          <img
-            data-editable="home-hero-side-veil-image"
-            src="/images/hero-veil-02.webp"
-            alt="Side profile of the Marengo Solare GT with the linen cover lifting from the rear hem"
-            className="absolute inset-0 h-full w-full object-cover object-center will-change-[transform,opacity]"
-            style={{
-              opacity: veil2Opacity,
-              pointerEvents: veil2Opacity > 0.05 ? 'auto' : 'none',
-              maskImage:
-                veil2PeelPct > 2
-                  ? `linear-gradient(to left, var(--color-background) 0%, var(--color-background) ${Math.max(0, 100 - veil2PeelPct).toFixed(1)}%, transparent ${Math.min(100, 116 - veil2PeelPct).toFixed(1)}%)`
-                  : 'none',
-              WebkitMaskImage:
-                veil2PeelPct > 2
-                  ? `linear-gradient(to left, var(--color-background) 0%, var(--color-background) ${Math.max(0, 100 - veil2PeelPct).toFixed(1)}%, transparent ${Math.min(100, 116 - veil2PeelPct).toFixed(1)}%)`
-                  : 'none',
-              transform: `translate3d(${veil2PanX.toFixed(2)}%, ${(clothLiftY * 0.6).toFixed(2)}%, 0) skewX(${(clothFlutter * 0.45).toFixed(2)}deg) scale(1.04)`,
-            }}
-          />
-
-          <img
-            data-editable="home-hero-veil-image"
-            src="/images/hero-veil-01.webp"
-            alt="Marengo Solare GT draped beneath a cream natural linen dust sheet"
-            className="hero-cloth-breathe absolute inset-0 h-full w-full object-cover object-center will-change-[transform,opacity]"
-            style={{
-              opacity: veil1Opacity,
-              pointerEvents: veil1Opacity > 0.05 ? 'auto' : 'none',
-              transform: `translate3d(${(-displayProgress * 3.5).toFixed(2)}%, ${(clothLiftY * 0.35).toFixed(2)}%, 0) skewX(${(clothFlutter * 0.3).toFixed(2)}deg) scale(${veil1Scale.toFixed(4)})`,
-            }}
-          />
-
-          {/* Subtle warm taillight/headlight glow pulsing softly under the veil in Act I */}
-          <div
-            className="hero-veil-glow pointer-events-none absolute inset-0"
-            aria-hidden="true"
-            style={{ opacity: underGlowOpacity }}
-          />
-        </div>
+        <HeroClothReveal progress={displayProgress} reducedMotion={reducedMotion} />
 
         <div
-          className="pointer-events-none absolute inset-0 z-[2] bg-[image:var(--color-vignette)]"
+          className="pointer-events-none absolute inset-0 z-[2] bg-[image:var(--color-vignette)] opacity-30"
           aria-hidden="true"
         />
 
         {/* Right-bowing curved SVG trajectory arc */}
         <svg
-          className="pointer-events-none absolute inset-0 z-[3] h-full w-full text-[var(--color-text)] opacity-34"
+          className="hero-trajectory pointer-events-none absolute inset-0 z-[3] h-full w-full text-[var(--color-text)] opacity-34"
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           aria-hidden="true"
@@ -450,7 +385,7 @@ export default function HeroSection() {
         </svg>
 
         {/* Foreground interactive overlay shell */}
-        <div className="pointer-pass-shell relative z-[5] mx-auto h-full w-[min(100%-3rem,94rem)]">
+        <div className="hero-content-shell pointer-pass-shell relative z-[5] mx-auto h-full w-[min(100%-3rem,94rem)]">
           {/* Initial Hero Headline */}
           <div
             className="pointer-events-none absolute inset-0"
@@ -516,19 +451,26 @@ export default function HeroSection() {
           {/* Draggable Arc Handle */}
           <button
             type="button"
-            className="hero-drag-handle group absolute inline-flex -translate-x-2.5 -translate-y-1/2 cursor-pointer items-center gap-3 border-0 bg-transparent py-1.5 pr-2.5 pl-1 text-[var(--color-text)] transition-opacity duration-200"
+            className="hero-drag-handle group absolute z-20 touch-none inline-flex -translate-x-2.5 -translate-y-1/2 cursor-pointer items-center gap-3 border-0 bg-transparent py-1.5 pr-2.5 pl-1 text-[var(--color-text)] transition-opacity duration-200"
             role="slider"
             aria-label="Drag or scroll to unveil the Marengo Solare GT"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(displayProgress * 100)}
+            aria-valuetext={`${Math.round(displayProgress * 100)}% unveiled`}
+            aria-orientation="vertical"
             style={{
               left: `${arcHandle.x.toFixed(2)}%`,
               top: `${arcHandle.y.toFixed(2)}%`,
-              opacity: displayProgress > 0.95 ? 0 : 1,
-              pointerEvents: displayProgress > 0.95 ? 'none' : 'auto',
+              opacity: 1,
             }}
-            onClick={triggerGuidedUnveil}
+            onClick={(event) => {
+              if (event.detail > 0 && suppressClickRef.current) {
+                suppressClickRef.current = false;
+                return;
+              }
+              triggerGuidedUnveil();
+            }}
             onKeyDown={handleSliderKeyDown}
           >
             <span
@@ -562,7 +504,7 @@ export default function HeroSection() {
                 data-editable="home-hero-act1-title"
                 className="font-serif text-[clamp(1.65rem,2.8vw,2.35rem)] italic text-[var(--color-text)]"
               >
-                The veil
+                The lift
               </span>
             </div>
             <div
@@ -579,7 +521,7 @@ export default function HeroSection() {
                 data-editable="home-hero-act2-title"
                 className="font-serif text-[clamp(1.65rem,2.8vw,2.35rem)] italic text-[var(--color-text)]"
               >
-                The line
+                The silhouette
               </span>
             </div>
             <div
@@ -607,7 +549,7 @@ export default function HeroSection() {
             style={{
               opacity: finaleOpacity,
               transform: `translate3d(0, ${((1 - finaleOpacity) * 22).toFixed(1)}px, 0)`,
-              pointerEvents: finaleOpacity > 0.3 ? 'auto' : 'none',
+              pointerEvents: 'none',
             }}
           >
             <div className="pt-[clamp(0.8rem,2.5vh,2.2rem)]">
@@ -625,7 +567,7 @@ export default function HeroSection() {
               </h2>
             </div>
 
-            <div className="relative mb-6 max-w-[23rem] self-end text-right md:mt-10 md:mb-0 md:self-center">
+            <div className="hero-finale-details relative mb-6 max-w-[23rem] self-end text-right md:mt-10 md:mb-0 md:self-center">
               <span
                 data-editable="home-hero-finale-year"
                 className="text-stroke-year -mb-8 block font-display text-[clamp(5.2rem,10.5vw,9.2rem)] leading-[0.84] font-light"
@@ -656,6 +598,21 @@ export default function HeroSection() {
                 Coachbuilt by hand in Turin. Twelve cars, each a year in the making.
               </p>
             </div>
+          </div>
+
+          <div className="hero-camera-nav" role="group" aria-label="Choose a camera angle">
+            <button type="button" aria-pressed={displayProgress < 0.54} onClick={() => selectCamera(0.47)}>
+              <span aria-hidden="true">01</span>
+              <span data-editable="home-hero-camera-rear">REAR ¾</span>
+            </button>
+            <button type="button" aria-pressed={displayProgress >= 0.54 && displayProgress < 0.81} onClick={() => selectCamera(0.67)}>
+              <span aria-hidden="true">02</span>
+              <span data-editable="home-hero-camera-side">SIDE PROFILE</span>
+            </button>
+            <button type="button" aria-pressed={displayProgress >= 0.81} onClick={() => selectCamera(1)}>
+              <span aria-hidden="true">03</span>
+              <span data-editable="home-hero-camera-front">FRONT ¾</span>
+            </button>
           </div>
 
           {/* Bottom Utility Bar */}
