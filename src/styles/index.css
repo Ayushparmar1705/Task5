@@ -37,9 +37,6 @@
   --color-veil-sheen-strong: color-mix(in srgb, var(--color-surface-alt) 48%, transparent);
   --color-veil-sheen-mid: color-mix(in srgb, var(--color-surface-alt-hover) 28%, transparent);
   --color-shadow-ink: color-mix(in srgb, var(--color-background) 65%, transparent);
-  --color-linen-fold: color-mix(in srgb, var(--color-muted-on-light) 18%, transparent);
-  --color-linen-thread: color-mix(in srgb, var(--color-muted-on-light) 5%, transparent);
-  --color-linen-light: color-mix(in srgb, var(--color-text) 55%, transparent);
   --color-vignette: linear-gradient(to bottom,
       var(--color-scrim-mid) 0%,
       var(--color-scrim-soft) 38%,
@@ -278,34 +275,21 @@
   animation: atelierMarqueeRtl 34s linear infinite;
 }
 
-/* Full-width linen sheets: opposing, scroll-driven sweeps inside each photo. */
-.atelier-curtain {
-  position: absolute;
-  inset: -1px;
-  z-index: 5;
-  pointer-events: none;
-  transform-origin: 50% 0;
-  will-change: transform, opacity;
-  background-color: var(--color-surface-alt);
-  background-image:
-    repeating-linear-gradient(0deg, transparent 0 2px, var(--color-linen-thread) 3px, transparent 4px),
-    repeating-linear-gradient(90deg, transparent 0 2px, var(--color-linen-thread) 3px, transparent 4px),
-    repeating-linear-gradient(96deg,
-      transparent 0%,
-      var(--color-linen-light) 2%,
-      var(--color-linen-fold) 3.5%,
-      transparent 5%,
-      var(--color-linen-light) 8%,
-      transparent 11%);
-  box-shadow: 0 0 2rem var(--color-shadow-ink);
+/* Fixed frames keep each horizontal image slide inside its own card. */
+.atelier-card__panel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 0.35rem;
+  background: var(--color-surface);
 }
 
-.atelier-curtain::after {
-  content: '';
+.atelier-card__slide {
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg,
-    var(--color-linen-light), transparent 38%, var(--color-linen-fold) 72%, transparent);
+  will-change: transform;
 }
 
 .design-tab-btn::after {
@@ -361,14 +345,8 @@
 
 @media (prefers-reduced-motion: reduce) {
 
-  .atelier-curtain {
-    display: none;
-  }
-
-  .atelier-card__image,
-  .atelier-card__caption {
+  .atelier-card__slide {
     transform: none !important;
-    opacity: 1 !important;
     will-change: auto;
   }
 
