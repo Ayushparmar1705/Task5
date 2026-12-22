@@ -14,7 +14,7 @@ npm run preview
 
 ## Navigation & Section Structure
 
-- `#hero` (`HeroSection.jsx` / `HeroClothReveal.jsx`): A new midnight-blue MARENGO SOLARE GT reveal. A textured linen mesh lifts from the rear corner, followed by rear three-quarter, side, and front three-quarter views. Scroll, drag, keyboard, or the three camera buttons control the same timeline. Click the handle to play or reverse the 7.2-second presentation. The sticky track is `320svh` on desktop and `240svh` on mobile.
+- `#hero` (`HeroSection.jsx` / `HeroClothReveal.jsx`): A midnight-blue MARENGO SOLARE GT reveal. A textured linen mesh lifts from the rear corner, followed by a rear push-in, lateral side glide, and front pullback. Scroll, drag, keyboard, or the three camera buttons control the same timeline. Click the handle to play or reverse the 8.2-second presentation. Camera buttons ease through the timeline; wheel, touch, and navigation keys interrupt playback. The sticky track is `320svh` on desktop and `240svh` on mobile.
 - `#design` (`DesignSection.jsx`): Scroll-synced and tab-selectable (`01`–`04`) detail inspection with animated background zoom/pan, diagonal SVG callout reticle, and close-up `.webp` feature cards.
 - `#specification` (`SpecificationSection.jsx`): Scroll-synced and clickable/hoverable 6-row specification table paired with an SVG analog-digital tachometer, shift-light LEDs, and animated counter/RPM readout.
 - `#atelier` (`AtelierSection.jsx`): Kinetic outlined marquee, two coachbuilding editorial cards (`1,650` and `14` with a scroll-driven pleated linen curtain reveal across the second card), and curved arch transition.
@@ -42,12 +42,12 @@ npm run preview
 
 - **ESLint (`npm run lint`)**: Passed with 0 errors and 0 warnings after final edit.
 - **Production Build (`npm run build`)**: Passed cleanly via Vite.
-- **Source & Asset Audit**: Six checks cover unique editable markers, existing WebP/SVG assets, centralized theme colors, section structure, and scroll utilities.
-- **Browser validation**: Five Playwright checks in installed Chrome cover reversible scrolling, dragging, keyboard controls, all camera selectors, click/replay, 390px mobile and 834px tablet layouts, reduced motion, live cloth-source replacement, and WebGL context-loss fallback. Run the dev server on port 5173, then `npm run test:browser`. Screenshots go to ignored `test-results/`. Safari and physical-device performance have not been checked.
+- **Source & Asset Audit**: Ten checks cover editable markers, asset integrity, theme colors, section structure, scroll utilities, camera settling/reversal, consistent timing at 30/60/144 Hz, and static reduced-motion views. Run `npm test` (or `node --test --test-isolation=none test/*.test.js` where subprocess creation is restricted).
+- **Browser validation**: Six Playwright checks in installed Chrome cover reversible scrolling, dragging, keyboard controls, all camera selectors, click/replay, 390px mobile and 834px tablet layouts, reduced motion, live cloth-source replacement, WebGL context-loss fallback, gradual camera travel, and interruption by wheel input. Run the dev server on port 5173, then `npm run test:browser`. Screenshots go to ignored `test-results/`. Safari and physical-device performance have not been checked.
 
 ## New hero assets and motion
 
-The new reveal does not load the WhatsApp recording. Its renderer lives in `src/utils/clothRenderer.js`, with no added runtime library. It uses a subdivided sheet with a travelling release wave and fabric ripples; the subsequent camera shots use short dissolves and subtle framing changes. This is an authored mesh animation over photographic views, not a continuous 3D car orbit.
+The reveal does not load the WhatsApp recording. Its renderer lives in `src/utils/clothRenderer.js`, with no added runtime library. It uses a subdivided sheet with a travelling release wave and fabric ripples. `src/utils/heroMotion.js` defines the camera path, eased dissolves, and critically damped progress smoothing. A running animation loop preserves velocity across input changes; wheel smoothing also uses elapsed time for consistent pacing across display refresh rates. Cloth rendering draws once per frame while visible. This is an authored mesh animation over photographic views, not a continuous 3D car orbit.
 
 Built-in image generation produced these project assets from the existing blue-car photos:
 
@@ -56,7 +56,7 @@ Built-in image generation produced these project assets from the existing blue-c
 - `public/images/hero-linen-cutout.webp`: Transparent linen texture, registered to the rear view.
 - The front view reuses `public/images/hero-unveiled-04.webp`.
 
-The transparent image retains alpha when encoded as WebP. Replace its `src` on the existing image node to refresh the animation texture. Keep a 16:9 canvas and the original fabric placement for registration with the car. The renderer caps pixel density and only draws when progress, size, or the source changes.
+The transparent image retains alpha when encoded as WebP. Replace its `src` on the existing image node to refresh the animation texture. Keep a 16:9 canvas and the original fabric placement for registration with the car. The renderer caps pixel density; the visible sheet has a subtle continuous breeze, and its animation loop stops when hidden or reduced motion is enabled.
 
 <details>
 <summary>Image generation prompts (built-in tool)</summary>

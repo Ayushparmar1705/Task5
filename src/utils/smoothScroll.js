@@ -5,33 +5,37 @@ import { prefersReducedMotion } from './scrollProgress.js';
  * exponential ease-out curve without external dependencies.
  */
 export function initSmoothScroll() {
-  if (typeof window === 'undefined' || prefersReducedMotion()) {
+  if (typeof window === 'undefined') {
     return () => {};
   }
 
   let currentY = window.scrollY;
   let targetY = window.scrollY;
   let rafId = null;
+  let lastTick = 0;
   let isPointerSyncing = false;
 
   const getMaxScroll = () =>
     Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 
-  const step = () => {
+  const step = (now) => {
+    const dt = lastTick ? Math.min(0.064, (now - lastTick) / 1000) : 1 / 60;
+    lastTick = now;
     const diff = targetY - currentY;
-    if (Math.abs(diff) < 0.4) {
+    if (prefersReducedMotion() || Math.abs(diff) < 0.4) {
       currentY = targetY;
       window.scrollTo(0, targetY);
       rafId = null;
+      lastTick = 0;
       return;
     }
-    currentY += diff * 0.11;
+    currentY += diff * (1 - Math.exp(-7 * dt));
     window.scrollTo(0, currentY);
     rafId = window.requestAnimationFrame(step);
   };
 
   const onWheel = (event) => {
-    if (event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+    if (prefersReducedMotion() || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
     const activeDrawer = document.querySelector('.site-drawer.is-open');
     if (activeDrawer) return;
 
@@ -53,6 +57,7 @@ export function initSmoothScroll() {
   };
 
   const onAnchorClick = (event) => {
+    if (prefersReducedMotion()) return;
     const anchor = event.target.closest('a[href^="#"]');
     if (!anchor) return;
     const hash = anchor.getAttribute('href');
@@ -76,6 +81,7 @@ export function initSmoothScroll() {
     if (rafId) {
       window.cancelAnimationFrame(rafId);
       rafId = null;
+      lastTick = 0;
     }
     const y = event.detail?.top ?? window.scrollY;
     currentY = y;

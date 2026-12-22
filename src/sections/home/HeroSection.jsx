@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import HeroClothReveal from '../../components/HeroClothReveal.jsx';
+import { advanceCameraMotion, easeCamera, getHeroCameraPose } from '../../utils/heroMotion.js';
 import {
   formatReelTimecode,
   getStickySectionProgress,
@@ -40,6 +41,7 @@ export default function HeroSection() {
   const lastScrollTimeRef = useRef(0);
   const targetRef = useRef(0);
   const displayRef = useRef(0);
+  const motionRef = useRef({ velocity: 0, lastTick: 0 });
   const rafRef = useRef(null);
   const autoPlayRef = useRef(null);
   const suppressClickRef = useRef(false);
@@ -82,37 +84,44 @@ export default function HeroSection() {
     [getScrollSpan]
   );
 
-  // Frame-rate-independent exponential damping before posing the cloth and camera orbit.
+  // Cancel only on unmount or a motion preference change, never on each input event.
+  useEffect(() => () => {
+    window.cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+    motionRef.current.velocity = 0;
+  }, [reducedMotion]);
+
+  // A single running loop preserves the camera's velocity as the target changes.
   useEffect(() => {
     targetRef.current = targetProgress;
-    if (reducedMotion) return undefined;
+    if (reducedMotion) {
+      displayRef.current = targetProgress;
+      return;
+    }
 
-    let lastTick = performance.now();
     const step = (now) => {
-      const dt = Math.min(0.05, Math.max(0.004, (now - lastTick) / 1000));
-      lastTick = now;
+      const motion = motionRef.current;
+      const dt = Math.min(0.064, Math.max(0, (now - motion.lastTick) / 1000));
+      motion.lastTick = now;
       const diff = targetRef.current - displayRef.current;
-      if (Math.abs(diff) < 0.00025) {
+      if (Math.abs(diff) < 0.0001 && Math.abs(motion.velocity) < 0.001) {
         displayRef.current = targetRef.current;
+        motion.velocity = 0;
         setAnimatedProgress(targetRef.current);
         rafRef.current = null;
         return;
       }
-      displayRef.current += diff * (1 - Math.exp(-8.5 * dt));
+      const next = advanceCameraMotion(displayRef.current, motion.velocity, targetRef.current, dt);
+      displayRef.current = next.position;
+      motion.velocity = next.velocity;
       setAnimatedProgress(displayRef.current);
       rafRef.current = window.requestAnimationFrame(step);
     };
 
     if (!rafRef.current) {
+      motionRef.current.lastTick = performance.now();
       rafRef.current = window.requestAnimationFrame(step);
     }
-
-    return () => {
-      if (rafRef.current) {
-        window.cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-    };
   }, [targetProgress, reducedMotion]);
 
   const stopAutoPlay = useCallback(() => {
@@ -157,14 +166,22 @@ export default function HeroSection() {
   }, [updateProgress]);
 
   useEffect(() => {
+    const onNavigationKey = (event) => {
+      if (event.defaultPrevented) return;
+      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) {
+        stopAutoPlay();
+      }
+    };
     window.addEventListener('wheel', stopAutoPlay, { passive: true });
     window.addEventListener('touchstart', stopAutoPlay, { passive: true });
+    window.addEventListener('keydown', onNavigationKey);
     return () => {
       stopAutoPlay();
       window.removeEventListener('wheel', stopAutoPlay);
       window.removeEventListener('touchstart', stopAutoPlay);
+      window.removeEventListener('keydown', onNavigationKey);
     };
-  }, [stopAutoPlay]);
+  }, [stopAutoPlay, reducedMotion]);
   useEffect(() => () => window.clearTimeout(shareTimerRef.current), []);
 
   const handlePointerDown = (event) => {
@@ -176,13 +193,16 @@ export default function HeroSection() {
     setHasInteracted(true);
     setIsDragging(true);
     suppressClickRef.current = false;
+    lastScrollProgressRef.current = displayRef.current;
+    updateProgress(displayRef.current);
+    syncPageScrollToProgress(displayRef.current);
 
     dragStateRef.current = {
       active: true,
       startX: event.clientX,
       startY: event.clientY,
-      startProgress: targetRef.current,
-      lastProgress: targetRef.current,
+      startProgress: displayRef.current,
+      lastProgress: displayRef.current,
       lastTime: performance.now(),
     };
 
@@ -227,25 +247,24 @@ export default function HeroSection() {
     setVelocityRate(0);
   };
 
-  const triggerGuidedUnveil = () => {
+  const playToProgress = (goal, duration) => {
     stopAutoPlay();
     setHasInteracted(true);
-    const start = targetRef.current;
-    const goal = start > 0.85 ? 0 : 1;
+    const start = displayRef.current;
 
-    if (prefersReducedMotion()) {
+    if (prefersReducedMotion() || Math.abs(goal - start) < 0.0001) {
       lastScrollProgressRef.current = goal;
       updateProgress(goal);
       syncPageScrollToProgress(goal);
       return;
     }
 
-    const duration = Math.max(600, 7200 * Math.abs(goal - start));
     const t0 = performance.now();
     const tick = (now) => {
       const elapsed = Math.min(1, (now - t0) / duration);
-      const value = start + (goal - start) * elapsed;
-      setVelocityRate(goal > start ? 1.4 : -1.4);
+      const value = start + (goal - start) * easeCamera(elapsed);
+      const rate = (goal - start) * 30 * elapsed ** 2 * (1 - elapsed) ** 2 * 1400 / duration;
+      setVelocityRate(rate);
       lastScrollProgressRef.current = value;
       updateProgress(value);
       syncPageScrollToProgress(value);
@@ -257,6 +276,12 @@ export default function HeroSection() {
       }
     };
     autoPlayRef.current = window.requestAnimationFrame(tick);
+  };
+
+  const triggerGuidedUnveil = () => {
+    const start = displayRef.current;
+    const goal = start > 0.85 ? 0 : 1;
+    playToProgress(goal, Math.max(650, 8200 * Math.abs(goal - start)));
   };
 
   const handleSliderKeyDown = (event) => {
@@ -289,11 +314,7 @@ export default function HeroSection() {
   };
 
   const selectCamera = (progress) => {
-    stopAutoPlay();
-    setHasInteracted(true);
-    lastScrollProgressRef.current = progress;
-    updateProgress(progress);
-    syncPageScrollToProgress(progress);
+    playToProgress(progress, 850 + 1600 * Math.abs(progress - displayRef.current));
   };
 
   const handleShare = async () => {
@@ -338,6 +359,7 @@ export default function HeroSection() {
   const finaleOpacity = Math.max(0, Math.min(1, (displayProgress - 0.87) / 0.11));
 
   const arcHandle = getArcPoint(displayProgress);
+  const activeCamera = getHeroCameraPose(displayProgress, reducedMotion).activeCamera;
   const speedDirection = velocityRate >= 0 ? '>>' : '<<';
   const speedValue = Math.abs(velocityRate).toFixed(1);
   const isSlow = Math.abs(velocityRate) > 0.05 && Math.abs(velocityRate) < 0.95;
@@ -545,40 +567,40 @@ export default function HeroSection() {
 
           {/* Finale Reveal Overlay */}
           <div
-            className="pointer-events-none absolute inset-x-0 top-[calc(var(--header-height)+1.5rem)] bottom-[clamp(4.5rem,9vh,6.5rem)] flex flex-col items-start justify-between md:flex-row"
+            className="pointer-events-none absolute inset-x-0 top-[calc(var(--header-height)+0.25rem)] bottom-[clamp(4.5rem,9vh,6.5rem)] flex flex-col items-start justify-between md:flex-row"
             style={{
               opacity: finaleOpacity,
               transform: `translate3d(0, ${((1 - finaleOpacity) * 22).toFixed(1)}px, 0)`,
               pointerEvents: 'none',
             }}
           >
-            <div className="pt-[clamp(0.8rem,2.5vh,2.2rem)]">
+            <div className="pt-[clamp(0.4rem,1.6vh,1.25rem)] [text-shadow:0_0.35rem_1.5rem_var(--color-shadow-ink)]">
               <span
                 data-editable="home-hero-finale-marque"
-                className="mb-1.5 block font-display text-[0.95rem] font-light tracking-[0.34em] text-[var(--color-text)]"
+                className="mb-[0.35rem] block font-display text-[clamp(1.25rem,2.2vw,2rem)] leading-[1.05] font-light tracking-[0.08em] text-[var(--color-text)]"
               >
                 MARENGO
               </span>
               <h2
                 data-editable="home-hero-finale-model"
-                className="m-0 font-display text-[clamp(2.9rem,6vw,5.2rem)] leading-[0.96] font-light tracking-[0.04em] text-[var(--color-text)]"
+                className="m-0 font-display text-[clamp(3.1rem,6.2vw,5.4rem)] leading-[0.94] font-normal tracking-[0.03em] [word-spacing:0.06em] text-[var(--color-text)]"
               >
-                SOLARE GT
+                ALBA GT
               </h2>
             </div>
 
-            <div className="hero-finale-details relative mb-6 max-w-[23rem] self-end text-right md:mt-10 md:mb-0 md:self-center">
+            <div className="hero-finale-details relative mb-6 max-w-[26rem] self-end text-right [text-shadow:0_0.2rem_1rem_var(--color-shadow-ink)] md:mt-16 md:mb-0 md:self-center">
               <span
                 data-editable="home-hero-finale-year"
-                className="text-stroke-year -mb-8 block font-display text-[clamp(5.2rem,10.5vw,9.2rem)] leading-[0.84] font-light"
+                className="text-stroke-year -mb-2 block font-display text-[clamp(6.4rem,13.5vw,12rem)] leading-[0.82] font-light tracking-[0.06em]"
               >
                 1964
               </span>
-              <p className="m-0 mb-3.5 font-display text-[clamp(1.4rem,2.5vw,2.15rem)] leading-[1.12] font-light tracking-[0.04em] text-[var(--color-text)]">
+              <p className="m-0 mb-5 font-display text-[clamp(1.45rem,2.55vw,2.2rem)] leading-[1.08] font-normal tracking-[0.03em] text-[var(--color-text)]">
                 <span data-editable="home-hero-finale-motto-line1-a">LOOKS</span>{' '}
                 <em
                   data-editable="home-hero-finale-motto-line1-b"
-                  className="font-serif font-normal italic"
+                  className="font-serif text-[1.14em] font-normal italic tracking-normal"
                 >
                   fast
                 </em>
@@ -586,14 +608,14 @@ export default function HeroSection() {
                 <span data-editable="home-hero-finale-motto-line2-a">STANDING</span>{' '}
                 <em
                   data-editable="home-hero-finale-motto-line2-b"
-                  className="font-serif font-normal italic"
+                  className="font-serif text-[1.14em] font-normal italic tracking-normal"
                 >
                   still
                 </em>
               </p>
               <p
                 data-editable="home-hero-finale-caption"
-                className="m-0 ml-auto max-w-[19rem] text-[0.8rem] leading-[1.5] text-[var(--color-text)] opacity-86"
+                className="m-0 ml-auto max-w-[20.5rem] font-body text-[0.82rem] leading-[1.65] font-light tracking-[0.01em] text-[var(--color-text)] opacity-90"
               >
                 Coachbuilt by hand in Turin. Twelve cars, each a year in the making.
               </p>
@@ -601,15 +623,15 @@ export default function HeroSection() {
           </div>
 
           <div className="hero-camera-nav" role="group" aria-label="Choose a camera angle">
-            <button type="button" aria-pressed={displayProgress < 0.54} onClick={() => selectCamera(0.47)}>
+            <button type="button" aria-pressed={activeCamera === 'rear'} onClick={() => selectCamera(0.47)}>
               <span aria-hidden="true">01</span>
               <span data-editable="home-hero-camera-rear">REAR ¾</span>
             </button>
-            <button type="button" aria-pressed={displayProgress >= 0.54 && displayProgress < 0.81} onClick={() => selectCamera(0.67)}>
+            <button type="button" aria-pressed={activeCamera === 'side'} onClick={() => selectCamera(0.67)}>
               <span aria-hidden="true">02</span>
               <span data-editable="home-hero-camera-side">SIDE PROFILE</span>
             </button>
-            <button type="button" aria-pressed={displayProgress >= 0.81} onClick={() => selectCamera(1)}>
+            <button type="button" aria-pressed={activeCamera === 'front'} onClick={() => selectCamera(1)}>
               <span aria-hidden="true">03</span>
               <span data-editable="home-hero-camera-front">FRONT ¾</span>
             </button>

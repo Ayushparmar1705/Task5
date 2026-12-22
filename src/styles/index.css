@@ -31,7 +31,7 @@
   --color-scrim-solid: color-mix(in srgb, var(--color-background) 85%, transparent);
   --color-text-glow: color-mix(in srgb, var(--color-text) 24%, transparent);
   --color-text-glow-strong: color-mix(in srgb, var(--color-text) 65%, transparent);
-  --color-text-stroke: color-mix(in srgb, var(--color-text) 26%, transparent);
+  --color-text-stroke: color-mix(in srgb, var(--color-text) 34%, transparent);
   --color-marquee-stroke: color-mix(in srgb, var(--color-text) 30%, transparent);
   --color-veil-sheen-soft: color-mix(in srgb, var(--color-surface-alt) 14%, transparent);
   --color-veil-sheen-strong: color-mix(in srgb, var(--color-surface-alt) 48%, transparent);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createClothRenderer } from '../utils/clothRenderer.js';
+import { getHeroCameraPose } from '../utils/heroMotion.js';
 
 const smooth = (start, end, value) => {
   const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
@@ -15,8 +16,8 @@ export default function HeroClothReveal({ progress, reducedMotion }) {
 
   // Immediate scroll response from 0 -> 0.49; cloth settles onto the floor beside the rear corner
   const lift = smooth(0.0, 0.49, progress);
-  const side = reducedMotion ? Number(progress >= 0.53) : smooth(0.47, 0.60, progress);
-  const front = reducedMotion ? Number(progress >= 0.81) : smooth(0.75, 0.88, progress);
+  const camera = getHeroCameraPose(progress, reducedMotion);
+  const { side, front } = camera;
   const covered = reducedMotion ? progress < 0.25 : side < 1;
 
   useEffect(() => {
@@ -58,8 +59,7 @@ export default function HeroClothReveal({ progress, reducedMotion }) {
 
   useEffect(() => {
     liftRef.current = lift;
-    rendererRef.current?.draw(lift, performance.now() / 1000);
-  }, [lift, meshReady]);
+  }, [lift]);
 
   // Keep subtle continuous linen breath active whenever the cloth is visible in frame
   useEffect(() => {
@@ -77,13 +77,13 @@ export default function HeroClothReveal({ progress, reducedMotion }) {
     <div
       className="hero-gallery absolute inset-0 overflow-hidden"
       data-reveal-state={reducedMotion ? 'still' : meshReady ? 'mesh' : 'fallback'}
-      data-camera={front >= 0.5 ? 'front' : side >= 0.5 ? 'side' : 'rear'}
+      data-camera={camera.activeCamera}
     >
       <div
         className="hero-gallery__shot"
         style={{
           visibility: side === 1 ? 'hidden' : 'visible',
-          transform: reducedMotion ? 'none' : `scale(${1.02 + progress * 0.028})`,
+          transform: camera.rearTransform,
         }}
       >
         <img
@@ -138,9 +138,7 @@ export default function HeroClothReveal({ progress, reducedMotion }) {
         style={{
           opacity: side,
           visibility: side > 0 && front < 1 ? 'visible' : 'hidden',
-          transform: reducedMotion
-            ? 'none'
-            : `translateX(${(0.67 - progress) * 2.8}%) scale(${1.045 - side * 0.01})`,
+          transform: camera.sideTransform,
         }}
       >
         <img
@@ -157,9 +155,7 @@ export default function HeroClothReveal({ progress, reducedMotion }) {
         style={{
           opacity: front,
           visibility: front > 0 ? 'visible' : 'hidden',
-          transform: reducedMotion
-            ? 'none'
-            : `scale(${1.06 - smooth(0.75, 1, progress) * 0.06})`,
+          transform: camera.frontTransform,
         }}
       >
         <img

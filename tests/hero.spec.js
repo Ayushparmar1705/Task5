@@ -110,3 +110,28 @@ test('texture replacement and WebGL context loss retain usable native media', as
   await expect(gallery(page)).toHaveAttribute('data-camera', 'front');
   await expect(page.locator('[data-editable="home-hero-unveiled-image"]')).toBeVisible();
 });
+
+test('camera travel is gradual and wheel input interrupts it', async ({ page }) => {
+  await openHero(page);
+  await page.getByRole('button', { name: /FRONT/ }).click();
+  await page.waitForTimeout(700);
+  const duringTravel = Number(await slider(page).getAttribute('aria-valuenow'));
+  expect(duringTravel).toBeGreaterThan(0);
+  expect(duringTravel).toBeLessThan(65);
+
+  await page.mouse.wheel(0, -250);
+  await page.waitForTimeout(900);
+  const stopped = Number(await slider(page).getAttribute('aria-valuenow'));
+  await page.waitForTimeout(1800);
+  expect(Number(await slider(page).getAttribute('aria-valuenow'))).toBe(stopped);
+  expect(stopped).toBeLessThan(65);
+
+  await slider(page).press('Space');
+  await expect.poll(async () => Number(await slider(page).getAttribute('aria-valuenow'))).toBeGreaterThan(stopped + 5);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(gallery(page)).toHaveAttribute('data-reveal-state', 'still');
+  await expect(page.locator('.hero-gallery__cloth-mesh')).toHaveCount(0);
+  for (const shot of await page.locator('.hero-gallery__shot').all()) {
+    await expect(shot).toHaveCSS('transform', 'none');
+  }
+});
