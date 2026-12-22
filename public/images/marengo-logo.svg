@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <path
+    d="M8 10L24 38L40 10"
+    stroke="#c5b084"
+    stroke-width="2.6"
+    stroke-linecap="square"
+    stroke-linejoin="miter"
+  />
+  <path
+    d="M15.5 10L24 25L32.5 10"
+    stroke="#f2ece1"
+    stroke-width="2"
+    stroke-linecap="square"
+    stroke-linejoin="miter"
+  />
+  <line x1="18" y1="38" x2="30" y2="38" stroke="#c5b084" stroke-width="1.6" />
+</svg>
