@@ -8,7 +8,7 @@ const SPEC_TARGETS = [
   { targetNum: 6.1, decimals: 1, rpm: 5800 },
   { targetNum: 248, decimals: 0, rpm: 6600 },
   { targetNum: 1180, decimals: 0, rpm: 7100 },
-  { targetNum: 12, decimals: 0, rpm: 7350 },
+  { targetNum: 12, decimals: 0, rpm: 7200 },
 ];
 
 const SHIFT_LIGHT_THRESHOLDS = [4000, 5000, 5900, 6600, 7100];
@@ -290,7 +290,7 @@ export default function SpecificationSection() {
                     <span data-editable="home-spec-gauge-caption2">AT 7,200 RPM</span>
                   </span>
                   <span className={activeIndex === 2 ? 'is-active' : 'is-hidden'}>
-                    <span data-editable="home-spec-gauge-caption3">0-100 KM/H</span>
+                    <span data-editable="home-spec-gauge-caption3">0–100 KM/H</span>
                   </span>
                   <span className={activeIndex === 3 ? 'is-active' : 'is-hidden'}>
                     <span data-editable="home-spec-gauge-caption4">TOP SPEED</span>
@@ -398,7 +398,7 @@ export default function SpecificationSection() {
                   </span>
                   <span aria-hidden="true">·</span>
                   <span data-editable="home-spec-row3-label" className="spec-table__label">
-                    0-100 KM/H
+                    0–100 KM/H
                   </span>
                 </span>
                 <span className="spec-table__right">

@@ -18,8 +18,11 @@ export default function AtelierSection() {
   const card2Ref = useRef(null);
 
   const [sectionTravel, setSectionTravel] = useState(0);
+  const [card1Target, setCard1Target] = useState(0);
+  const [card2Target, setCard2Target] = useState(0);
   const [card1Progress, setCard1Progress] = useState(0);
   const [card2Progress, setCard2Progress] = useState(0);
+  const curtainAnimRef = useRef({ c1: 0, c2: 0, raf: null });
   const activeTopCurve = useDomeCurve(sectionRef, 0.68);
 
   useEffect(() => {
@@ -32,8 +35,8 @@ export default function AtelierSection() {
         setSectionTravel(travel);
       }
 
-      setCard1Progress(getViewportTravelProgress(card1Ref.current, 0.9, 0.24));
-      setCard2Progress(getViewportTravelProgress(card2Ref.current, 0.9, 0.24));
+      setCard1Target(getViewportTravelProgress(card1Ref.current, 0.9, 0.24));
+      setCard2Target(getViewportTravelProgress(card2Ref.current, 0.9, 0.24));
     };
 
     onScroll();
@@ -46,13 +49,59 @@ export default function AtelierSection() {
   }, []);
 
   const reduced = prefersReducedMotion();
+
+  // Smooth spring damping on both pleated linen curtains for natural fabric glide & gather
+  useEffect(() => {
+    const anim = curtainAnimRef.current;
+    if (reduced) {
+      anim.c1 = card1Target;
+      anim.c2 = card2Target;
+      return undefined;
+    }
+
+    const step = () => {
+      const d1 = card1Target - anim.c1;
+      const d2 = card2Target - anim.c2;
+      if (Math.abs(d1) < 0.001 && Math.abs(d2) < 0.001) {
+        anim.c1 = card1Target;
+        anim.c2 = card2Target;
+        setCard1Progress(card1Target);
+        setCard2Progress(card2Target);
+        anim.raf = null;
+        return;
+      }
+      anim.c1 += d1 * 0.14;
+      anim.c2 += d2 * 0.14;
+      setCard1Progress(anim.c1);
+      setCard2Progress(anim.c2);
+      anim.raf = window.requestAnimationFrame(step);
+    };
+
+    if (!anim.raf) {
+      anim.raf = window.requestAnimationFrame(step);
+    }
+
+    return () => {
+      if (anim.raf) {
+        window.cancelAnimationFrame(anim.raf);
+        anim.raf = null;
+      }
+    };
+  }, [card1Target, card2Target, reduced]);
+
   const marqueeScrollShift = reduced ? 0 : -(sectionTravel * 12);
 
-  // Card 1 curtain sweeps cleanly off to the right; Card 2 curtain sweeps cleanly off to the left
-  const eased1 = reduced ? 1 : 1 - Math.pow(1 - card1Progress, 2.1);
-  const eased2 = reduced ? 1 : 1 - Math.pow(1 - card2Progress, 2.1);
+  // Smooth cloth curtain draw with subtle pleat gather & natural trailing sway
+  const shownC1 = reduced ? card1Target : card1Progress;
+  const shownC2 = reduced ? card2Target : card2Progress;
+  const eased1 = reduced ? 1 : 1 - Math.pow(1 - shownC1, 2.2);
+  const eased2 = reduced ? 1 : 1 - Math.pow(1 - shownC2, 2.2);
   const card1CurtainX = eased1 * 108;
   const card2CurtainX = -(eased2 * 108);
+  const card1Sway = reduced ? 0 : Math.sin(eased1 * Math.PI) * 2.4;
+  const card2Sway = reduced ? 0 : -(Math.sin(eased2 * Math.PI) * 2.4);
+  const card1Gather = 1 - eased1 * 0.12;
+  const card2Gather = 1 - eased2 * 0.12;
 
   const topArchDip = (109 - activeTopCurve * 101).toFixed(1);
   const topDomeFillPath = `M0,110 C380,${topArchDip} 1060,${topArchDip} 1440,110 L1440,110 L0,110 Z`;
@@ -137,7 +186,7 @@ export default function AtelierSection() {
             className="atelier-card__pleated-veil atelier-card__pleated-veil--right"
             aria-hidden="true"
             style={{
-              transform: `translate3d(${card1CurtainX.toFixed(1)}%, 0, 0)`,
+              transform: `translate3d(${card1CurtainX.toFixed(1)}%, 0, 0) skewX(${card1Sway.toFixed(2)}deg) scaleX(${card1Gather.toFixed(3)})`,
             }}
           />
           <div className="atelier-card__shade" aria-hidden="true" />
@@ -168,7 +217,7 @@ export default function AtelierSection() {
             className="atelier-card__pleated-veil atelier-card__pleated-veil--left"
             aria-hidden="true"
             style={{
-              transform: `translate3d(${card2CurtainX.toFixed(1)}%, 0, 0)`,
+              transform: `translate3d(${card2CurtainX.toFixed(1)}%, 0, 0) skewX(${card2Sway.toFixed(2)}deg) scaleX(${card2Gather.toFixed(3)})`,
             }}
           />
           <div className="atelier-card__shade" aria-hidden="true" />

@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { getStickySectionProgress, prefersReducedMotion } from '../../utils/scrollProgress.js';
 
 const STEP_POSES = [
-  { origin: '36% 61%', tx: 4, ty: -4, scale: 1.54, dotX: 37, dotY: 58 },
-  { origin: '49% 72%', tx: -4, ty: -10, scale: 1.58, dotX: 43, dotY: 66 },
-  { origin: '61% 43%', tx: -14, ty: 3, scale: 1.62, dotX: 46, dotY: 42 },
-  { origin: '56% 56%', tx: -10, ty: -2, scale: 1.66, dotX: 44, dotY: 54 },
+  { origin: '64% 58%', tx: -14, ty: -2, scale: 1.52, dotX: 44, dotY: 57 },
+  { origin: '54% 70%', tx: -8, ty: -8, scale: 1.58, dotX: 40, dotY: 66 },
+  { origin: '48% 42%', tx: -4, ty: 4, scale: 1.62, dotX: 38, dotY: 43 },
+  { origin: '45% 56%', tx: -2, ty: -2, scale: 1.66, dotX: 37, dotY: 55 },
 ];
 
 function lerp(a, b, t) {
@@ -114,8 +114,8 @@ export default function DesignSection() {
         <div className="design-section__backdrop-wrap">
           <img
             data-editable="home-design-backdrop-image"
-            src="/images/design-showcase.webp"
-            alt="Marengo Solare GT 1964 parked beneath gallery skylight"
+            src="/images/hero-unveiled-04.webp"
+            alt="Marengo Solare GT 1964 front-right three-quarter view beneath gallery skylight"
             className="design-section__backdrop-img"
             style={{
               transformOrigin: pose.origin,

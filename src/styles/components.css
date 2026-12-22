@@ -378,6 +378,21 @@
   will-change: transform, opacity;
 }
 
+.hero__media-layer--cloth-breathe {
+  animation: clothBreathe 6.5s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+@keyframes clothBreathe {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.04);
+  }
+}
+
 .hero__veil-glow {
   position: absolute;
   inset: 0;
