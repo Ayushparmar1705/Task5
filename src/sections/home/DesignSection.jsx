@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { getStickySectionProgress, prefersReducedMotion } from '../../utils/scrollProgress.js';
 
 const STEP_POSES = [
-  { origin: '36% 61%', tx: 4, ty: -4, scale: 1.54, dotX: 37, dotY: 58 },
-  { origin: '49% 72%', tx: -4, ty: -10, scale: 1.58, dotX: 43, dotY: 66 },
-  { origin: '61% 43%', tx: -14, ty: 3, scale: 1.62, dotX: 46, dotY: 42 },
-  { origin: '56% 56%', tx: -10, ty: -2, scale: 1.66, dotX: 44, dotY: 54 },
+  { origin: '64% 58%', tx: -14, ty: -2, scale: 1.52, dotX: 44, dotY: 57 },
+  { origin: '54% 70%', tx: -8, ty: -8, scale: 1.58, dotX: 40, dotY: 66 },
+  { origin: '48% 42%', tx: -4, ty: 4, scale: 1.62, dotX: 38, dotY: 43 },
+  { origin: '45% 56%', tx: -2, ty: -2, scale: 1.66, dotX: 37, dotY: 55 },
 ];
 
 function lerp(a, b, t) {
@@ -108,15 +108,15 @@ export default function DesignSection() {
       ref={trackRef}
       data-page-id="home"
       data-section-id="home-design"
-      className="design-section"
+      className="relative min-h-[220vh] bg-[var(--color-surface)] md:min-h-[300vh]"
     >
-      <div className="design-section__sticky">
-        <div className="design-section__backdrop-wrap">
+      <div className="sticky top-0 h-[100svh] overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden">
           <img
             data-editable="home-design-backdrop-image"
-            src="/images/design-showcase.webp"
-            alt="Marengo Solare GT 1964 parked beneath gallery skylight"
-            className="design-section__backdrop-img"
+            src="/images/hero-unveiled-04.webp"
+            alt="Marengo Solare GT 1964 front-right three-quarter view beneath gallery skylight"
+            className="h-full w-full object-cover transition-transform duration-[820ms] ease-[var(--ease-luxury)] will-change-transform"
             style={{
               transformOrigin: pose.origin,
               transform: `translate3d(${currentTx.toFixed(2)}%, ${currentTy.toFixed(2)}%, 0) scale(${currentScale.toFixed(4)})`,
@@ -124,11 +124,14 @@ export default function DesignSection() {
           />
         </div>
 
-        <div className="design-section__shade" aria-hidden="true" />
+        <div
+          className="pointer-events-none absolute inset-0 z-[2] bg-[linear-gradient(90deg,var(--color-scrim-deep)_0%,var(--color-scrim-soft)_50%,var(--color-scrim-solid)_100%)]"
+          aria-hidden="true"
+        />
 
         {/* Diagonal callout line & crosshair reticle SVG */}
         <svg
-          className="design-section__callout-svg"
+          className="pointer-events-none absolute inset-0 z-[3] hidden h-full w-full md:block"
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           aria-hidden="true"
@@ -139,12 +142,13 @@ export default function DesignSection() {
             y1={shownDot.y}
             x2="65.5"
             y2="20"
-            className="design-section__callout-line"
+            stroke="var(--color-highlight)"
+            strokeWidth="0.14"
           />
         </svg>
 
         <div
-          className="design-section__reticle"
+          className="pointer-events-none absolute z-[4] hidden -translate-x-1/2 -translate-y-1/2 transition-opacity duration-200 md:block"
           aria-hidden="true"
           style={{
             left: `${shownDot.x.toFixed(2)}%`,
@@ -152,134 +156,197 @@ export default function DesignSection() {
             opacity: reticleOpacity,
           }}
         >
-          <span className="design-section__reticle-ring" />
-          <span className="design-section__reticle-cross-h" />
-          <span className="design-section__reticle-cross-v" />
-          <span className="design-section__reticle-core" />
+          <span className="block h-9 w-9 rounded-full border border-[var(--color-highlight)] bg-[var(--color-scrim-mid)]" />
+          <span className="absolute top-1/2 left-1/2 h-px w-[3.4rem] -translate-x-1/2 -translate-y-1/2 bg-[var(--color-highlight)] opacity-70" />
+          <span className="absolute top-1/2 left-1/2 h-[3.4rem] w-px -translate-x-1/2 -translate-y-1/2 bg-[var(--color-highlight)] opacity-70" />
+          <span className="absolute top-1/2 left-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--color-text)]" />
         </div>
 
-        <div className="design-section__content">
-          <div className="design-section__header">
-            <span data-editable="home-design-eyebrow" className="section-eyebrow">
+        <div className="pointer-pass-shell relative z-[6] mx-auto grid h-full w-[min(100%-3rem,94rem)] grid-cols-1 grid-rows-[auto_1fr_auto] items-start gap-x-8 gap-y-6 pt-[calc(var(--header-height)+1.5rem)] pb-[clamp(2.2rem,4.5vh,3.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(17rem,23.5rem)] lg:grid-rows-[1fr_auto]">
+          <div className="max-w-[28rem]">
+            <span
+              data-editable="home-design-eyebrow"
+              className="mb-4 block font-mono text-[0.6875rem] font-medium tracking-[0.24em] text-[var(--color-highlight)] uppercase"
+            >
               DESIGN
             </span>
-            <h2 data-editable="home-design-title" className="design-section__title">
+            <h2
+              data-editable="home-design-title"
+              className="m-0 font-display text-[clamp(2rem,4.1vw,3.35rem)] leading-[1.05] font-light tracking-[0.04em] text-[var(--color-text)]"
+            >
               EVERY LINE DRAWN ONCE.
             </h2>
           </div>
 
-          <div className="design-section__detail-column" style={{ opacity: detailOpacity }}>
-            <div className="design-section__counter-row">
-              <div className="design-section__counter-num" aria-live="polite">
-                <span className={activeIndex === 0 ? 'is-active' : 'is-hidden'}>
+          <div
+            className="w-full max-w-[24rem] justify-self-start self-end lg:max-w-none lg:justify-self-end lg:self-start"
+            style={{ opacity: detailOpacity }}
+          >
+            <div className="mb-3 flex items-baseline gap-2.5">
+              <div
+                className="text-stroke-counter font-display text-[clamp(2.8rem,4.6vw,4rem)] leading-none font-light"
+                aria-live="polite"
+              >
+                <span className={activeIndex === 0 ? 'block' : 'hidden'}>
                   <span data-editable="home-design-step1-num">01</span>
                 </span>
-                <span className={activeIndex === 1 ? 'is-active' : 'is-hidden'}>
+                <span className={activeIndex === 1 ? 'block' : 'hidden'}>
                   <span data-editable="home-design-step2-num">02</span>
                 </span>
-                <span className={activeIndex === 2 ? 'is-active' : 'is-hidden'}>
+                <span className={activeIndex === 2 ? 'block' : 'hidden'}>
                   <span data-editable="home-design-step3-num">03</span>
                 </span>
-                <span className={activeIndex === 3 ? 'is-active' : 'is-hidden'}>
+                <span className={activeIndex === 3 ? 'block' : 'hidden'}>
                   <span data-editable="home-design-step4-num">04</span>
                 </span>
               </div>
-              <span data-editable="home-design-counter-total" className="design-section__counter-total">
+              <span
+                data-editable="home-design-counter-total"
+                className="font-mono text-xs tracking-[0.18em] text-[var(--color-muted)]"
+              >
                 / 04
               </span>
             </div>
 
-            <div className="design-section__panels">
+            <div className="relative min-h-[20rem]">
               <article
-                className={`design-section__panel${activeIndex === 0 ? ' is-active' : ''}`}
+                className={`transition-[opacity,transform,visibility] duration-[480ms] ease-[var(--ease-luxury)] ${
+                  activeIndex === 0
+                    ? 'relative visible translate-y-0 opacity-100'
+                    : 'invisible absolute inset-0 translate-y-3 opacity-0'
+                }`}
                 aria-hidden={activeIndex !== 0}
               >
-                <div className="design-section__inset-frame">
+                <div className="design-inset-interactive mb-4.5 aspect-[16/10] w-full overflow-hidden border border-[var(--color-border)] bg-[var(--color-background)] shadow-[var(--shadow-card)]">
                   <img
                     data-editable="home-design-detail1-image"
                     src="/images/detail-headlamps.webp"
                     alt="Close-up of the Marengo Solare GT hand-blown crystal headlamps"
-                    className="design-section__inset-img"
+                    className="h-full w-full object-cover"
                   />
                 </div>
-                <h3 data-editable="home-design-detail1-title" className="design-section__panel-title">
+                <h3
+                  data-editable="home-design-detail1-title"
+                  className="m-0 mb-2 font-display text-xl font-normal tracking-[0.08em] text-[var(--color-text)]"
+                >
                   CRYSTAL HEADLAMPS
                 </h3>
-                <p data-editable="home-design-detail1-desc" className="design-section__panel-desc">
+                <p
+                  data-editable="home-design-detail1-desc"
+                  className="m-0 text-sm leading-[1.6] text-[var(--color-muted)]"
+                >
                   Hand-blown glass over polished reflector bowls. They warm up slowly, like a valve
                   amplifier.
                 </p>
               </article>
 
               <article
-                className={`design-section__panel${activeIndex === 1 ? ' is-active' : ''}`}
+                className={`transition-[opacity,transform,visibility] duration-[480ms] ease-[var(--ease-luxury)] ${
+                  activeIndex === 1
+                    ? 'relative visible translate-y-0 opacity-100'
+                    : 'invisible absolute inset-0 translate-y-3 opacity-0'
+                }`}
                 aria-hidden={activeIndex !== 1}
               >
-                <div className="design-section__inset-frame">
+                <div className="design-inset-interactive mb-4.5 aspect-[16/10] w-full overflow-hidden border border-[var(--color-border)] bg-[var(--color-background)] shadow-[var(--shadow-card)]">
                   <img
                     data-editable="home-design-detail2-image"
                     src="/images/detail-wheels.webp"
                     alt="Close-up of the 72-spoke chrome wire wheel and knock-off spinner hub"
-                    className="design-section__inset-img"
+                    className="h-full w-full object-cover"
                   />
                 </div>
-                <h3 data-editable="home-design-detail2-title" className="design-section__panel-title">
+                <h3
+                  data-editable="home-design-detail2-title"
+                  className="m-0 mb-2 font-display text-xl font-normal tracking-[0.08em] text-[var(--color-text)]"
+                >
                   72-SPOKE WIRE WHEELS
                 </h3>
-                <p data-editable="home-design-detail2-desc" className="design-section__panel-desc">
+                <p
+                  data-editable="home-design-detail2-desc"
+                  className="m-0 text-sm leading-[1.6] text-[var(--color-muted)]"
+                >
                   Laced and trued by one craftsman. Centre-lock knock-offs, chromed three times.
                 </p>
               </article>
 
               <article
-                className={`design-section__panel${activeIndex === 2 ? ' is-active' : ''}`}
+                className={`transition-[opacity,transform,visibility] duration-[480ms] ease-[var(--ease-luxury)] ${
+                  activeIndex === 2
+                    ? 'relative visible translate-y-0 opacity-100'
+                    : 'invisible absolute inset-0 translate-y-3 opacity-0'
+                }`}
                 aria-hidden={activeIndex !== 2}
               >
-                <div className="design-section__inset-frame">
+                <div className="design-inset-interactive mb-4.5 aspect-[16/10] w-full overflow-hidden border border-[var(--color-border)] bg-[var(--color-background)] shadow-[var(--shadow-card)]">
                   <img
                     data-editable="home-design-detail3-image"
                     src="/images/detail-cabin.webp"
                     alt="Close-up of the saddle-tan leather cabin and wood-rimmed steering wheel"
-                    className="design-section__inset-img"
+                    className="h-full w-full object-cover"
                   />
                 </div>
-                <h3 data-editable="home-design-detail3-title" className="design-section__panel-title">
+                <h3
+                  data-editable="home-design-detail3-title"
+                  className="m-0 mb-2 font-display text-xl font-normal tracking-[0.08em] text-[var(--color-text)]"
+                >
                   QUILTED CABIN
                 </h3>
-                <p data-editable="home-design-detail3-desc" className="design-section__panel-desc">
+                <p
+                  data-editable="home-design-detail3-desc"
+                  className="m-0 text-sm leading-[1.6] text-[var(--color-muted)]"
+                >
                   Saddle Connolly-style hide, walnut and a wood-rim wheel. The clock is wound by
                   hand.
                 </p>
               </article>
 
               <article
-                className={`design-section__panel${activeIndex === 3 ? ' is-active' : ''}`}
+                className={`transition-[opacity,transform,visibility] duration-[480ms] ease-[var(--ease-luxury)] ${
+                  activeIndex === 3
+                    ? 'relative visible translate-y-0 opacity-100'
+                    : 'invisible absolute inset-0 translate-y-3 opacity-0'
+                }`}
                 aria-hidden={activeIndex !== 3}
               >
-                <div className="design-section__inset-frame">
+                <div className="design-inset-interactive mb-4.5 aspect-[16/10] w-full overflow-hidden border border-[var(--color-border)] bg-[var(--color-background)] shadow-[var(--shadow-card)]">
                   <img
                     data-editable="home-design-detail4-image"
                     src="/images/detail-vents.webp"
                     alt="Close-up of the three-strake chrome fender wing vents"
-                    className="design-section__inset-img"
+                    className="h-full w-full object-cover"
                   />
                 </div>
-                <h3 data-editable="home-design-detail4-title" className="design-section__panel-title">
+                <h3
+                  data-editable="home-design-detail4-title"
+                  className="m-0 mb-2 font-display text-xl font-normal tracking-[0.08em] text-[var(--color-text)]"
+                >
                   WING VENTS
                 </h3>
-                <p data-editable="home-design-detail4-desc" className="design-section__panel-desc">
+                <p
+                  data-editable="home-design-detail4-desc"
+                  className="m-0 text-sm leading-[1.6] text-[var(--color-muted)]"
+                >
                   Three chrome strakes that let the V12 breathe — and catch every light in the room.
                 </p>
               </article>
             </div>
           </div>
 
-          <div className="design-section__tabs" role="tablist" aria-label="Design feature details">
+          <div
+            className="col-span-full flex items-center gap-5.5"
+            role="tablist"
+            aria-label="Design feature details"
+          >
             <button
               type="button"
               role="tab"
               aria-selected={activeIndex === 0}
-              className={`design-section__tab${activeIndex === 0 ? ' is-active' : ''}`}
+              className={`design-tab-btn relative min-w-[4.5rem] cursor-pointer border-0 border-b border-[var(--color-border)] bg-transparent px-0 pt-0 pb-2.5 text-left font-mono text-[0.72rem] tracking-[0.16em] transition-colors duration-200 ${
+                activeIndex === 0
+                  ? 'is-active text-[var(--color-text)]'
+                  : 'text-[var(--color-muted)]'
+              }`}
               onClick={() => handleSelectStep(0)}
             >
               <span data-editable="home-design-tab1-label">01</span>
@@ -288,7 +355,11 @@ export default function DesignSection() {
               type="button"
               role="tab"
               aria-selected={activeIndex === 1}
-              className={`design-section__tab${activeIndex === 1 ? ' is-active' : ''}`}
+              className={`design-tab-btn relative min-w-[4.5rem] cursor-pointer border-0 border-b border-[var(--color-border)] bg-transparent px-0 pt-0 pb-2.5 text-left font-mono text-[0.72rem] tracking-[0.16em] transition-colors duration-200 ${
+                activeIndex === 1
+                  ? 'is-active text-[var(--color-text)]'
+                  : 'text-[var(--color-muted)]'
+              }`}
               onClick={() => handleSelectStep(1)}
             >
               <span data-editable="home-design-tab2-label">02</span>
@@ -297,7 +368,11 @@ export default function DesignSection() {
               type="button"
               role="tab"
               aria-selected={activeIndex === 2}
-              className={`design-section__tab${activeIndex === 2 ? ' is-active' : ''}`}
+              className={`design-tab-btn relative min-w-[4.5rem] cursor-pointer border-0 border-b border-[var(--color-border)] bg-transparent px-0 pt-0 pb-2.5 text-left font-mono text-[0.72rem] tracking-[0.16em] transition-colors duration-200 ${
+                activeIndex === 2
+                  ? 'is-active text-[var(--color-text)]'
+                  : 'text-[var(--color-muted)]'
+              }`}
               onClick={() => handleSelectStep(2)}
             >
               <span data-editable="home-design-tab3-label">03</span>
@@ -306,7 +381,11 @@ export default function DesignSection() {
               type="button"
               role="tab"
               aria-selected={activeIndex === 3}
-              className={`design-section__tab${activeIndex === 3 ? ' is-active' : ''}`}
+              className={`design-tab-btn relative min-w-[4.5rem] cursor-pointer border-0 border-b border-[var(--color-border)] bg-transparent px-0 pt-0 pb-2.5 text-left font-mono text-[0.72rem] tracking-[0.16em] transition-colors duration-200 ${
+                activeIndex === 3
+                  ? 'is-active text-[var(--color-text)]'
+                  : 'text-[var(--color-muted)]'
+              }`}
               onClick={() => handleSelectStep(3)}
             >
               <span data-editable="home-design-tab4-label">04</span>

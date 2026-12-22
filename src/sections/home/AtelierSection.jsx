@@ -107,125 +107,176 @@ export default function AtelierSection() {
   const topDomeFillPath = `M0,110 C380,${topArchDip} 1060,${topArchDip} 1440,110 L1440,110 L0,110 Z`;
   const topDomeStrokePath = `M0,109 C380,${topArchDip} 1060,${topArchDip} 1440,109`;
 
+  const marqueeGroupClass = 'flex items-center gap-[3.5rem] pr-[3.5rem] whitespace-nowrap';
+  const marqueeItemClass =
+    "[font-family:'Montserrat',var(--font-display)] text-[clamp(4.2rem,11.2vw,10.2rem)] font-normal leading-[0.96] tracking-[0.06em] marquee-outline-text";
+  const marqueeSepClass =
+    'inline-block h-[0.65rem] w-[0.65rem] shrink-0 border border-[var(--color-marquee-stroke)]';
+
   return (
     <section
       id="atelier"
       ref={sectionRef}
       data-page-id="home"
       data-section-id="home-atelier"
-      className="atelier-section"
+      className="relative bg-[var(--color-background)] pt-8 pb-[clamp(6rem,11vw,10rem)]"
     >
       {/* Top dome arch that morphs immediately into a straight line on arrival */}
-      <div className="spec-section__dome-top" aria-hidden="true">
-        <svg viewBox="0 0 1440 110" preserveAspectRatio="none">
-          <path d={topDomeFillPath} className="spec-section__dome-fill" />
-          <path d={topDomeStrokePath} className="spec-section__dome-stroke" />
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 z-[8] h-[clamp(3.2rem,6.2vw,5.8rem)] -translate-y-[99%] overflow-hidden"
+        aria-hidden="true"
+      >
+        <svg viewBox="0 0 1440 110" preserveAspectRatio="none" className="block h-full w-full">
+          <path d={topDomeFillPath} className="fill-[var(--color-background)]" />
+          <path
+            d={topDomeStrokePath}
+            fill="none"
+            stroke="var(--color-highlight-soft)"
+            strokeWidth="1.5"
+            vectorEffect="non-scaling-stroke"
+          />
         </svg>
       </div>
+
       {/* Kinetic Outlined Marquee (continuous right-to-left glide + scroll boost) */}
-      <div className="atelier-marquee" aria-hidden="true">
+      <div
+        className="pointer-events-none w-full overflow-hidden pt-6 pb-12 will-change-transform"
+        aria-hidden="true"
+      >
         <div
-          className="atelier-marquee__scroll"
           style={{ transform: `translate3d(${marqueeScrollShift.toFixed(2)}%, 0, 0)` }}
         >
-          <div className="atelier-marquee__track">
-            <div className="atelier-marquee__group">
-              <span className="atelier-marquee__item">COACHBUILT</span>
-              <span className="atelier-marquee__sep" />
-              <span className="atelier-marquee__item">NOT MANUFACTURED</span>
-              <span className="atelier-marquee__sep" />
-              <span className="atelier-marquee__item">COACHBUILT</span>
-              <span className="atelier-marquee__sep" />
-              <span className="atelier-marquee__item">NOT MANUFACTURED</span>
-              <span className="atelier-marquee__sep" />
+          <div className="atelier-marquee-track">
+            <div className={marqueeGroupClass}>
+              <span className={marqueeItemClass}>COACHBUILT</span>
+              <span className={marqueeSepClass} />
+              <span className={marqueeItemClass}>NOT MANUFACTURED</span>
+              <span className={marqueeSepClass} />
+              <span className={marqueeItemClass}>COACHBUILT</span>
+              <span className={marqueeSepClass} />
+              <span className={marqueeItemClass}>NOT MANUFACTURED</span>
+              <span className={marqueeSepClass} />
             </div>
-            <div className="atelier-marquee__group">
-              <span className="atelier-marquee__item">COACHBUILT</span>
-              <span className="atelier-marquee__sep" />
-              <span className="atelier-marquee__item">NOT MANUFACTURED</span>
-              <span className="atelier-marquee__sep" />
-              <span className="atelier-marquee__item">COACHBUILT</span>
-              <span className="atelier-marquee__sep" />
-              <span className="atelier-marquee__item">NOT MANUFACTURED</span>
-              <span className="atelier-marquee__sep" />
+            <div className={marqueeGroupClass}>
+              <span className={marqueeItemClass}>COACHBUILT</span>
+              <span className={marqueeSepClass} />
+              <span className={marqueeItemClass}>NOT MANUFACTURED</span>
+              <span className={marqueeSepClass} />
+              <span className={marqueeItemClass}>COACHBUILT</span>
+              <span className={marqueeSepClass} />
+              <span className={marqueeItemClass}>NOT MANUFACTURED</span>
+              <span className={marqueeSepClass} />
             </div>
           </div>
         </div>
       </div>
 
-      <div className="atelier-section__inner">
-        <div className="atelier-section__header">
-          <span data-editable="home-atelier-eyebrow" className="section-eyebrow">
+      <div className="mx-auto w-[min(100%-3rem,86rem)]">
+        <div className="mb-[clamp(2.5rem,5vw,4rem)] max-w-[36rem]">
+          <span
+            data-editable="home-atelier-eyebrow"
+            className="mb-4 block font-mono text-[0.6875rem] font-medium tracking-[0.24em] text-[var(--color-highlight)] uppercase"
+          >
             THE ATELIER
           </span>
-          <h2 className="atelier-section__title">
-            <span data-editable="home-atelier-title-main" className="atelier-section__title-main">
+          <h2 className="m-0 leading-[1.02] font-light">
+            <span
+              data-editable="home-atelier-title-main"
+              className="font-display text-[clamp(2.1rem,4.4vw,3.6rem)] tracking-[0.05em] text-[var(--color-text)]"
+            >
               COACHBUILT,
             </span>
             <br />
-            <em data-editable="home-atelier-title-accent" className="atelier-section__title-serif">
+            <em
+              data-editable="home-atelier-title-accent"
+              className="font-serif text-[clamp(2.1rem,4.4vw,3.6rem)] italic text-[var(--color-text)]"
+            >
               not manufactured.
             </em>
           </h2>
         </div>
 
         {/* Card 1: Aluminium Coachwork with right-sweeping pleated curtain */}
-        <article ref={card1Ref} className="atelier-card atelier-card--lead">
-          <div className="atelier-card__media">
+        <article
+          ref={card1Ref}
+          className="relative mb-[clamp(2rem,5vw,4rem)] aspect-video w-[min(100%,66rem)] overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface)]"
+        >
+          <div className="absolute inset-0">
             <img
               data-editable="home-atelier-card1-image"
               src="/images/atelier-coachwork.webp"
               alt="Hand-beaten aluminium nose of the Marengo Solare GT emerging from beneath a linen dust sheet"
-              className="atelier-card__img"
+              className="h-full w-full object-cover will-change-transform"
               style={{
                 transform: `translate3d(0, ${((0.5 - card1Progress) * 6).toFixed(2)}%, 0) scale(1.06)`,
               }}
             />
           </div>
           <div
-            className="atelier-card__pleated-veil atelier-card__pleated-veil--right"
+            className="pleated-linen-bg pointer-events-none absolute inset-0 z-[2] shadow-[-1.5rem_0_3rem_var(--color-shadow-ink)] will-change-transform"
             aria-hidden="true"
             style={{
               transform: `translate3d(${card1CurtainX.toFixed(1)}%, 0, 0) skewX(${card1Sway.toFixed(2)}deg) scaleX(${card1Gather.toFixed(3)})`,
             }}
           />
-          <div className="atelier-card__shade" aria-hidden="true" />
-          <div className="atelier-card__overlay">
-            <strong data-editable="home-atelier-card1-number" className="atelier-card__number">
+          <div
+            className="pointer-events-none absolute inset-0 z-[3] bg-[linear-gradient(to_top,var(--color-scrim-deep)_0%,transparent_55%)]"
+            aria-hidden="true"
+          />
+          <div className="pointer-pass-shell relative z-[4] flex h-full items-end gap-[1.15rem] p-[clamp(1.5rem,3vw,2.75rem)]">
+            <strong
+              data-editable="home-atelier-card1-number"
+              className="font-display text-[clamp(2.4rem,5vw,4.4rem)] leading-[0.9] font-light text-[var(--color-text)]"
+            >
               1,650
             </strong>
-            <span data-editable="home-atelier-card1-label" className="atelier-card__label">
+            <span
+              data-editable="home-atelier-card1-label"
+              className="max-w-[14rem] font-mono text-[0.68rem] leading-[1.45] tracking-[0.16em] text-[var(--color-text)] opacity-90"
+            >
               HOURS OF HAND-BEATEN ALUMINIUM
             </span>
           </div>
         </article>
 
         {/* Card 2: Hand-Rubbed Lacquer with left-sweeping pleated curtain */}
-        <article ref={card2Ref} className="atelier-card atelier-card--lacquer">
-          <div className="atelier-card__media">
+        <article
+          ref={card2Ref}
+          className="relative mb-0 ml-auto aspect-video w-[min(100%,66rem)] overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface)]"
+        >
+          <div className="absolute inset-0">
             <img
               data-editable="home-atelier-card2-image"
               src="/images/atelier-lacquer.webp"
               alt="Rear three-quarter view of the Marengo Solare GT in Blu Notte lacquer"
-              className="atelier-card__img"
+              className="h-full w-full object-cover will-change-transform"
               style={{
                 transform: `translate3d(0, ${((0.5 - card2Progress) * 6).toFixed(2)}%, 0) scale(1.06)`,
               }}
             />
           </div>
           <div
-            className="atelier-card__pleated-veil atelier-card__pleated-veil--left"
+            className="pleated-linen-bg pointer-events-none absolute inset-0 z-[2] shadow-[1.5rem_0_3rem_var(--color-shadow-ink)] will-change-transform"
             aria-hidden="true"
             style={{
               transform: `translate3d(${card2CurtainX.toFixed(1)}%, 0, 0) skewX(${card2Sway.toFixed(2)}deg) scaleX(${card2Gather.toFixed(3)})`,
             }}
           />
-          <div className="atelier-card__shade" aria-hidden="true" />
-          <div className="atelier-card__overlay atelier-card__overlay--bottom-right">
-            <strong data-editable="home-atelier-card2-number" className="atelier-card__number">
+          <div
+            className="pointer-events-none absolute inset-0 z-[3] bg-[linear-gradient(to_top,var(--color-scrim-deep)_0%,transparent_55%)]"
+            aria-hidden="true"
+          />
+          <div className="pointer-pass-shell relative z-[4] flex h-full items-end justify-end gap-[1.15rem] p-[clamp(1.5rem,3vw,2.75rem)]">
+            <strong
+              data-editable="home-atelier-card2-number"
+              className="font-display text-[clamp(2.4rem,5vw,4.4rem)] leading-[0.9] font-light text-[var(--color-text)]"
+            >
               14
             </strong>
-            <span data-editable="home-atelier-card2-label" className="atelier-card__label">
+            <span
+              data-editable="home-atelier-card2-label"
+              className="max-w-[14rem] font-mono text-[0.68rem] leading-[1.45] tracking-[0.16em] text-[var(--color-text)] opacity-90"
+            >
               COATS OF BLU NOTTE, RUBBED BACK BY HAND
             </span>
           </div>

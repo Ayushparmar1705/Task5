@@ -30,11 +30,14 @@ export default function Footer() {
   const wordmarkScale = 0.94 + p * 0.06;
 
   return (
-    <footer data-section-id="shared-footer" className="site-footer">
-      <div ref={wrapRef} className="site-footer__wordmark-wrap">
+    <footer data-section-id="shared-footer" className="bg-[var(--color-surface-alt)]">
+      <div
+        ref={wrapRef}
+        className="mx-auto w-[min(100%-2rem,96rem)] overflow-hidden pt-[clamp(2rem,5vw,4rem)] text-center"
+      >
         <span
           data-editable="shared-footer-wordmark"
-          className="site-footer__wordmark"
+          className="block select-none font-display text-[clamp(3.6rem,15.8vw,15rem)] leading-[0.88] font-light tracking-[0.1em] text-[var(--color-accent)]"
           style={{
             opacity: 0.35 + p * 0.65,
             transform: `translate3d(0, ${wordmarkShiftY.toFixed(1)}%, 0) scale(${wordmarkScale.toFixed(3)})`,
@@ -44,28 +47,37 @@ export default function Footer() {
         </span>
       </div>
 
-      <div className="site-footer__bar">
-        <div className="site-footer__bar-inner">
-          <div className="site-footer__brand">
+      <div className="border-t border-[var(--color-border)] bg-[var(--color-background)] py-5.5">
+        <div className="mx-auto flex w-[min(100%-2.5rem,94rem)] flex-wrap items-center justify-between gap-x-8 gap-y-4">
+          <div className="inline-flex items-center gap-2.5">
             {!footerLogoHidden && (
               <img
                 data-editable="shared-footer-logo"
                 src="/images/marengo-logo.svg"
                 alt=""
-                className="site-footer__logo"
+                className="h-[1.15rem] w-auto max-w-[3.5rem] object-contain"
                 onError={() => setFooterLogoHidden(true)}
               />
             )}
-            <span data-editable="shared-footer-brand-name" className="site-footer__brand-text">
+            <span
+              data-editable="shared-footer-brand-name"
+              className="font-mono text-[0.68rem] tracking-[0.16em] text-[var(--color-muted)]"
+            >
               MARENGO · A CONCEPT MARQUE
             </span>
           </div>
 
-          <p data-editable="shared-footer-legal" className="site-footer__legal">
+          <p
+            data-editable="shared-footer-legal"
+            className="m-0 font-mono text-[0.68rem] tracking-[0.16em] text-[var(--color-muted)]"
+          >
             © 2026 · CAR, SPECIFICATIONS AND IMAGERY ARE ILLUSTRATIVE
           </p>
 
-          <a href="#hero" className="site-footer__back-top">
+          <a
+            href="#hero"
+            className="inline-flex items-center gap-2 font-mono text-[0.68rem] tracking-[0.16em] text-[var(--color-text)] no-underline transition-colors duration-200 hover:text-[var(--color-highlight)]"
+          >
             <span data-editable="shared-footer-back-top-label">BACK UNDER THE SHEET</span>
             <span aria-hidden="true">↑</span>
           </a>
