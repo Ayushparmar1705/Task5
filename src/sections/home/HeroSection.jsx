@@ -286,30 +286,34 @@ export default function HeroSection() {
 
   const finaleOpacity = Math.max(0, Math.min(1, (displayProgress - 0.87) / 0.11));
 
-  // Single cohesive Front-Left 3/4 camera angle across all stages (zero direction jumps):
-  // 1) hero-veil-fl.webp (covered under linen, glowing headlamps) -> peels upward-right [0.00..0.48]
-  // 2) hero-peel-03.webp (sheet billowing high in mid-air) -> lifts off upward-right [0.10..0.90]
-  // 3) design-showcase.webp (unveiled beneath skylight) [0.44..1.00]
-  const smoothStep = (edge0, edge1, x) => {
-    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-    return t * t * (3 - 2 * t);
+  // Five-stage photorealistic multi-angle cover peel with smooth cosine-eased cloth transitions
+  const easeWindow = (center, width) => {
+    const linear = Math.max(0, Math.min(1, 1 - Math.abs(displayProgress - center) / width));
+    return 0.5 - 0.5 * Math.cos(Math.PI * linear);
   };
 
-  const veilPeelPct = smoothStep(0.02, 0.46, displayProgress) * 125;
-  const veilOpacity = 1 - smoothStep(0.32, 0.48, displayProgress);
+  const veil1Linear =
+    displayProgress < 0.22 ? 1 : Math.max(0, 1 - (displayProgress - 0.22) / 0.16);
+  const veil1Opacity = 0.5 - 0.5 * Math.cos(Math.PI * veil1Linear);
+  const veil2Opacity = easeWindow(0.32, 0.2);
+  const peel2Opacity = easeWindow(0.54, 0.2);
+  const peel3Opacity = easeWindow(0.76, 0.2);
+  const unveiledLinear = Math.max(0, Math.min(1, (displayProgress - 0.76) / 0.18));
+  const unveiledOpacity = 0.5 - 0.5 * Math.cos(Math.PI * unveiledLinear);
 
-  const peelLiftPct = smoothStep(0.46, 0.88, displayProgress) * 125;
-  const midPeelOpacity =
-    smoothStep(0.06, 0.24, displayProgress) * (1 - smoothStep(0.76, 0.92, displayProgress));
-  const unveiledOpacity = smoothStep(0.42, 0.7, displayProgress);
+  const veil1Scale = 1.07 - displayProgress * 0.04;
+  const veil2PanX = (0.32 - displayProgress) * 4.5;
+  const peel2PanX = (0.54 - displayProgress) * 4.5;
+  const peel3PanX = (0.76 - displayProgress) * 4.5;
+  const unveiledPanX = (1 - displayProgress) * 4.2;
+  const unveiledScale = 1.05 - displayProgress * 0.05;
 
-  const stageZoom = 1.05 - displayProgress * 0.05;
-  const stagePanX = (0.5 - displayProgress) * 2.5;
+  // Natural cloth billow lift & gentle fabric sway while draped/peeling (no change to cloth design)
   const clothBillow = reducedMotion ? 0 : Math.sin(displayProgress * Math.PI);
-  const clothLiftY = clothBillow * -1.6;
-  const clothFlutter = reducedMotion ? 0 : Math.sin(displayProgress * Math.PI * 3) * 0.75;
+  const clothLiftY = clothBillow * -1.35;
+  const clothFlutter = reducedMotion ? 0 : Math.sin(displayProgress * Math.PI * 3) * 0.85;
 
-  const underGlowOpacity = Math.max(0, 1 - displayProgress / 0.26);
+  const underGlowOpacity = Math.max(0, 1 - displayProgress / 0.3);
 
   const arcHandle = getArcPoint(displayProgress);
   const speedDirection = velocityRate >= 0 ? '>>' : '<<';
@@ -332,21 +336,16 @@ export default function HeroSection() {
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
       >
-        {/* Single-angle Front-Left 3/4 WebP stack for seamless cloth removal on scroll */}
-        <div
-          className="hero__media-stage"
-          style={{
-            transform: `translate3d(${stagePanX.toFixed(2)}%, 0, 0) scale(${stageZoom.toFixed(4)})`,
-          }}
-        >
+        {/* 5-stage photorealistic WebP layers for selection-safe scroll & drag scrubbing */}
+        <div className="hero__media-stage">
           <img
             data-editable="home-hero-unveiled-image"
-            src="/images/design-showcase.webp"
+            src="/images/hero-unveiled-04.webp"
             alt="Marengo Solare GT 1964 Midnight Sapphire Blue grand tourer unveiled in a limestone gallery"
             className="hero__media-layer hero__media-layer--unveiled"
             style={{
-              opacity: unveiledOpacity,
-              pointerEvents: unveiledOpacity > 0.05 ? 'auto' : 'none',
+              opacity: 0.15 + unveiledOpacity * 0.85,
+              transform: `translate3d(${unveiledPanX.toFixed(2)}%, 0, 0) scale(${unveiledScale.toFixed(4)})`,
             }}
           />
 
@@ -356,37 +355,45 @@ export default function HeroSection() {
             alt="Linen dust sheet billowing off the front nose of the Marengo Solare GT"
             className="hero__media-layer hero__media-layer--peel"
             style={{
-              opacity: midPeelOpacity,
-              pointerEvents: midPeelOpacity > 0.05 ? 'auto' : 'none',
-              maskImage:
-                peelLiftPct > 2
-                  ? `linear-gradient(15deg, transparent 0%, transparent ${Math.max(0, peelLiftPct - 24).toFixed(1)}%, var(--color-background) ${Math.min(100, peelLiftPct).toFixed(1)}%, var(--color-background) 100%)`
-                  : 'none',
-              WebkitMaskImage:
-                peelLiftPct > 2
-                  ? `linear-gradient(15deg, transparent 0%, transparent ${Math.max(0, peelLiftPct - 24).toFixed(1)}%, var(--color-background) ${Math.min(100, peelLiftPct).toFixed(1)}%, var(--color-background) 100%)`
-                  : 'none',
-              transform: `translate3d(${(peelLiftPct * 0.05).toFixed(2)}%, ${(clothLiftY * 1.2 - peelLiftPct * 0.07).toFixed(2)}%, 0) skewX(${(-clothFlutter * 0.7).toFixed(2)}deg) scale(1.02)`,
+              opacity: peel3Opacity,
+              pointerEvents: peel3Opacity > 0.05 ? 'auto' : 'none',
+              transform: `translate3d(${peel3PanX.toFixed(2)}%, ${(clothLiftY * 1.1).toFixed(2)}%, 0) skewX(${(-clothFlutter * 0.75).toFixed(2)}deg) scale(1.03)`,
+            }}
+          />
+
+          <img
+            data-editable="home-hero-mid-peel-image"
+            src="/images/hero-peel-02.webp"
+            alt="Linen dust sheet pulled forward off the rear haunches and cabin of the Marengo Solare GT"
+            className="hero__media-layer hero__media-layer--mid-peel"
+            style={{
+              opacity: peel2Opacity,
+              pointerEvents: peel2Opacity > 0.05 ? 'auto' : 'none',
+              transform: `translate3d(${peel2PanX.toFixed(2)}%, ${(clothLiftY * 0.85).toFixed(2)}%, 0) skewX(${(clothFlutter * 0.65).toFixed(2)}deg) scale(1.03)`,
+            }}
+          />
+
+          <img
+            data-editable="home-hero-side-veil-image"
+            src="/images/hero-veil-02.webp"
+            alt="Side profile of the Marengo Solare GT with the linen cover lifting from the rear hem"
+            className="hero__media-layer hero__media-layer--side-veil"
+            style={{
+              opacity: veil2Opacity,
+              pointerEvents: veil2Opacity > 0.05 ? 'auto' : 'none',
+              transform: `translate3d(${veil2PanX.toFixed(2)}%, ${(clothLiftY * 0.55).toFixed(2)}%, 0) skewX(${(clothFlutter * 0.45).toFixed(2)}deg) scale(1.04)`,
             }}
           />
 
           <img
             data-editable="home-hero-veil-image"
-            src="/images/hero-veil-fl.webp"
+            src="/images/hero-veil-01.webp"
             alt="Marengo Solare GT draped beneath a cream natural linen dust sheet"
             className="hero__media-layer hero__media-layer--veil hero__media-layer--cloth-breathe"
             style={{
-              opacity: veilOpacity,
-              pointerEvents: veilOpacity > 0.05 ? 'auto' : 'none',
-              maskImage:
-                veilPeelPct > 2
-                  ? `linear-gradient(115deg, transparent 0%, transparent ${Math.max(0, veilPeelPct - 22).toFixed(1)}%, var(--color-background) ${Math.min(100, veilPeelPct).toFixed(1)}%, var(--color-background) 100%)`
-                  : 'none',
-              WebkitMaskImage:
-                veilPeelPct > 2
-                  ? `linear-gradient(115deg, transparent 0%, transparent ${Math.max(0, veilPeelPct - 22).toFixed(1)}%, var(--color-background) ${Math.min(100, veilPeelPct).toFixed(1)}%, var(--color-background) 100%)`
-                  : 'none',
-              transform: `translate3d(${(veilPeelPct * 0.06).toFixed(2)}%, ${(clothLiftY * 0.55).toFixed(2)}%, 0) skewX(${(clothFlutter * 0.4).toFixed(2)}deg) scale(1.02)`,
+              opacity: veil1Opacity,
+              pointerEvents: veil1Opacity > 0.05 ? 'auto' : 'none',
+              transform: `translate3d(${(-displayProgress * 3.5).toFixed(2)}%, ${(clothLiftY * 0.35).toFixed(2)}%, 0) skewX(${(clothFlutter * 0.3).toFixed(2)}deg) scale(${veil1Scale.toFixed(4)})`,
             }}
           />
 
