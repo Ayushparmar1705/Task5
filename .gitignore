@@ -25,3 +25,10 @@ playwright-report/
 *.njsproj
 *.sln
 *.sw?
+
+# Reference media & Word documents
+WhatsApp Video 2026-12-21 at 3.50.45 PM.mp4
+React_Website_Template_AI_Build_Instructions.docx
+*.mp4
+*.doc
+*.docx
