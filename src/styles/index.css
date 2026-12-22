@@ -60,17 +60,18 @@
 
   /* Geometry & Motion */
   --header-height: 4.75rem;
+  --radius-pill: 9999px;
   --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 220ms;
   --duration-med: 480ms;
   --duration-slow: 820ms;
 }
 
-@theme inline {
-  --font-display: var(--font-display);
-  --font-serif: var(--font-serif);
-  --font-body: var(--font-body);
-  --font-mono: var(--font-mono);
+@theme {
+  --font-display: 'Montserrat', 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
@@ -144,6 +145,48 @@
   color: var(--color-background);
   -webkit-text-stroke: 2px var(--color-marquee-stroke);
   paint-order: stroke fill;
+}
+
+.hero-headline {
+  position: absolute;
+  top: clamp(6.5rem, 21.7vh, 13rem);
+  /* Keep the headline's viewport inset independent of the capped overlay width. */
+  left: calc(clamp(1.25rem, 4.0625vw, 5rem) - (100vw - 100%) / 2);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6.5625vw, 8rem);
+  font-weight: 300;
+  line-height: 0.95;
+  color: var(--color-text);
+  text-shadow: 0 0.5rem 2rem var(--color-shadow-ink);
+}
+
+.hero-headline__word {
+  letter-spacing: 0.04em;
+  transform: scaleX(1.16);
+  transform-origin: left center;
+}
+
+.hero-headline__second-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.12em;
+  white-space: nowrap;
+}
+
+.hero-headline__prefix {
+  font-family: var(--font-serif);
+  font-size: 0.81em;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@media (max-width: 767px) {
+  .hero-headline {
+    top: clamp(6rem, 15.5vh, 8rem);
+    font-size: clamp(2rem, 8.5vw, 3.5rem);
+  }
 }
 
 .hero-veil-glow {
@@ -290,6 +333,19 @@
   position: absolute;
   inset: 0;
   will-change: transform;
+}
+
+.design-heading {
+  width: max-content;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.8125vw, 3.375rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.025em;
+  color: var(--color-text);
+  transform: scaleX(1.16);
+  transform-origin: left top;
 }
 
 .design-tab-btn::after {

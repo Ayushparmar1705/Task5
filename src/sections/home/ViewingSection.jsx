@@ -3,7 +3,7 @@ import { useDomeCurve } from '../../utils/useDomeCurve.js';
 
 export default function ViewingSection() {
   const sectionRef = useRef(null);
-  const activeCurve = useDomeCurve(sectionRef, 0.68);
+  const activeCurve = useDomeCurve(sectionRef, 0.78, 0.92);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [interest, setInterest] = useState('coupe');
@@ -33,11 +33,14 @@ export default function ViewingSection() {
   };
 
   const labelClass =
-    'p-0 font-mono text-[0.62rem] font-medium tracking-[0.22em] text-[var(--color-muted-on-light)]';
+    'p-0 font-mono text-sm leading-[1.5] font-normal tracking-[0.2em] text-[var(--color-text-on-light)] opacity-65';
+  const fieldClass = 'flex min-w-0 flex-col gap-4';
   const inputBaseClass =
-    'w-full rounded-none border-0 border-b border-[var(--color-border-on-light)] bg-transparent py-[0.55rem] text-[0.92rem] text-[var(--color-text-on-light)] transition-[border-color] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-luxury)] focus:border-b-[var(--color-accent)] focus:outline-none';
+    'block w-full min-w-0 rounded-none border-0 border-b border-[var(--color-border-on-light)] bg-transparent px-0 pt-2 pb-3.5 font-body text-xl leading-[1.5] font-normal text-[var(--color-text-on-light)] transition-[border-color] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-luxury)] focus:border-b-[var(--color-accent)] focus:outline-none';
+  const hintBaseClass =
+    'pointer-events-none absolute top-2 right-0 left-0 truncate font-body text-xl leading-[1.5] font-normal text-[var(--color-text-on-light)] transition-opacity duration-[var(--duration-fast)] [transition-timing-function:var(--ease-luxury)]';
   const pillBaseClass =
-    'cursor-pointer rounded-[var(--radius-pill)] border px-[1.18rem] py-[0.54rem] text-[0.8rem] transition-[background-color,color,border-color] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-luxury)]';
+    'min-h-[52px] cursor-pointer whitespace-nowrap rounded-full border px-[30px] py-3 font-body text-[17.5px] leading-[26px] font-normal aria-pressed:font-medium transition-[background-color,color,border-color] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-luxury)]';
 
   return (
     <section
@@ -45,7 +48,7 @@ export default function ViewingSection() {
       ref={sectionRef}
       data-page-id="home"
       data-section-id="home-viewing"
-      className="relative bg-[var(--color-surface-alt)] py-[clamp(3.5rem,6vw,5.5rem)] text-[var(--color-text-on-light)]"
+      className="relative bg-[var(--color-surface-alt)] pt-[clamp(4rem,5.05vw,6rem)] pb-[clamp(4rem,5.42vw,6.4375rem)] text-[var(--color-text-on-light)] [--color-surface-alt:#ebe5d5] [--color-accent:#8e1c28]"
     >
       {/* Parchment dome arch that morphs immediately into a straight line on arrival */}
       <div
@@ -58,7 +61,7 @@ export default function ViewingSection() {
       </div>
 
       <div
-        className="mx-auto grid w-[min(100%-3rem,80rem)] grid-cols-1 items-start gap-[2.5rem] will-change-[opacity,transform] min-[1025px]:grid-cols-[minmax(18rem,0.92fr)_minmax(0,1.08fr)] min-[1025px]:gap-[clamp(2.5rem,6vw,6.5rem)]"
+        className="mx-auto grid w-[calc(100%-2.5rem)] grid-cols-1 items-start gap-12 will-change-[opacity] min-[769px]:w-[calc(100%-3.75rem)] min-[1025px]:grid-cols-2 min-[1025px]:gap-16"
         style={{
           opacity: revealOpacity,
         }}
@@ -66,38 +69,36 @@ export default function ViewingSection() {
         <div>
           <span
             data-editable="home-viewing-eyebrow"
-            className="mb-4 block font-mono text-[0.6875rem] font-medium tracking-[0.24em] text-[var(--color-accent)] uppercase"
+            className="mb-[22px] block font-mono text-sm leading-[1.5] font-normal tracking-[0.24em] text-[var(--color-accent)] uppercase"
           >
             PRIVATE VIEWING
           </span>
-          <h2 className="m-0 mb-[1.45rem] [font-family:'Montserrat',var(--font-display)] text-[clamp(2.25rem,4.2vw,3.65rem)] leading-[0.98] font-light tracking-[0.02em] text-[var(--color-text-on-light)]">
+          <h2 className="m-0 mb-11 flex flex-col items-start font-display text-[clamp(2.25rem,4.42vw,5.25rem)] leading-[1.067] font-normal tracking-[0.05em] text-[var(--color-text-on-light)]">
             <span data-editable="home-viewing-title-line1">THE SHEET</span>
-            <br />
             <span data-editable="home-viewing-title-line2">COMES OFF</span>
-            <br />
             <em
               data-editable="home-viewing-title-accent"
-              className="font-serif text-[clamp(2.45rem,4.6vw,3.95rem)] leading-[1.02] font-normal italic"
+              className="block font-serif text-[clamp(2.75rem,4.74vw,5.625rem)] leading-[1.0222] font-normal tracking-[-0.02em] italic"
             >
               once a month.
             </em>
           </h2>
           <p
             data-editable="home-viewing-description"
-            className="m-0 max-w-[22.5rem] text-[0.88rem] leading-[1.6] text-[var(--color-muted-on-light)]"
+            className="m-0 max-w-[30rem] font-body text-xl leading-[1.65] font-normal text-[var(--color-text-on-light)] opacity-82"
           >
-            Viewings are held in the vaulted showroom in Turin, by appointment. Tell us who you are
-            and we’ll send an invitation.
+            Viewings are held in the museum hall in Modena, by appointment. Tell us who you are
+            and we&rsquo;ll send an invitation.
           </p>
         </div>
 
         <form
-          className="flex flex-col gap-[1.85rem] pt-0 min-[1025px]:pt-[1.6rem]"
+          className="relative flex min-w-0 flex-col gap-8 pt-0 min-[1025px]:pt-3"
           onSubmit={handleSubmit}
           noValidate
         >
-          <div className="grid grid-cols-1 gap-[1.75rem] min-[769px]:grid-cols-2">
-            <div className="flex flex-col gap-[0.45rem]">
+          <div className="grid grid-cols-1 gap-x-9 gap-y-8 min-[769px]:grid-cols-2">
+            <div className={fieldClass}>
               <label htmlFor="viewing-name" data-editable="home-viewing-name-label" className={labelClass}>
                 NAME
               </label>
@@ -116,8 +117,8 @@ export default function ViewingSection() {
                 />
                 <span
                   data-editable="home-viewing-name-hint"
-                  className={`pointer-events-none absolute top-[0.55rem] left-0 text-[0.9rem] text-[var(--color-muted-on-light)] transition-opacity duration-[var(--duration-fast)] [transition-timing-function:var(--ease-luxury)] ${
-                    name ? 'opacity-0' : 'opacity-[0.56]'
+                  className={`${hintBaseClass} ${
+                    name ? 'opacity-0' : 'opacity-50'
                   }`}
                 >
                   Your name
@@ -125,7 +126,7 @@ export default function ViewingSection() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-[0.45rem]">
+            <div className={fieldClass}>
               <label htmlFor="viewing-email" data-editable="home-viewing-email-label" className={labelClass}>
                 EMAIL
               </label>
@@ -144,8 +145,8 @@ export default function ViewingSection() {
                 />
                 <span
                   data-editable="home-viewing-email-hint"
-                  className={`pointer-events-none absolute top-[0.55rem] left-0 text-[0.9rem] text-[var(--color-muted-on-light)] transition-opacity duration-[var(--duration-fast)] [transition-timing-function:var(--ease-luxury)] ${
-                    email ? 'opacity-0' : 'opacity-[0.56]'
+                  className={`${hintBaseClass} ${
+                    email ? 'opacity-0' : 'opacity-50'
                   }`}
                 >
                   you@domain.com
@@ -158,7 +159,7 @@ export default function ViewingSection() {
             <legend data-editable="home-viewing-interest-label" className={labelClass}>
               INTEREST
             </legend>
-            <div className="mt-3 flex flex-wrap gap-[0.65rem]">
+            <div className="mt-4 flex flex-wrap gap-[13px]">
               <button
                 type="button"
                 aria-pressed={interest === 'coupe'}
@@ -169,7 +170,7 @@ export default function ViewingSection() {
                 }`}
                 onClick={() => setInterest('coupe')}
               >
-                <span data-editable="home-viewing-interest-option1">Solare GT — Coupé</span>
+                <span data-editable="home-viewing-interest-option1">Alba GT — Coupé</span>
               </button>
               <button
                 type="button"
@@ -181,7 +182,7 @@ export default function ViewingSection() {
                 }`}
                 onClick={() => setInterest('spider')}
               >
-                <span data-editable="home-viewing-interest-option2">Solare GT — Spider (2027)</span>
+                <span data-editable="home-viewing-interest-option2">Alba GT — Spider (2027)</span>
               </button>
               <button
                 type="button"
@@ -198,7 +199,7 @@ export default function ViewingSection() {
             </div>
           </fieldset>
 
-          <div className="flex flex-col gap-[0.45rem]">
+          <div className={fieldClass}>
             <label htmlFor="viewing-notes" data-editable="home-viewing-notes-label" className={labelClass}>
               ANYTHING WE SHOULD KNOW
             </label>
@@ -206,26 +207,26 @@ export default function ViewingSection() {
               <textarea
                 id="viewing-notes"
                 name="requirement"
-                rows={2}
+                rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className={`${inputBaseClass} min-h-[3.1rem] resize-y`}
+                className={`${inputBaseClass} min-h-32 resize-none`}
               />
               <span
                 data-editable="home-viewing-notes-hint"
-                className={`pointer-events-none absolute top-[0.55rem] left-0 text-[0.9rem] text-[var(--color-muted-on-light)] transition-opacity duration-[var(--duration-fast)] [transition-timing-function:var(--ease-luxury)] ${
-                  notes ? 'opacity-0' : 'opacity-[0.56]'
+                className={`${hintBaseClass} ${
+                  notes ? 'opacity-0' : 'opacity-50'
                 }`}
               >
-                A date that suits, a car you’ve loved…
+                A date that suits, a car you&rsquo;ve loved…
               </span>
             </div>
           </div>
 
-          <div className="mt-[0.4rem] flex flex-wrap items-center gap-6">
+          <div className="mt-4 flex flex-wrap items-center gap-[30px]">
             <button
               type="submit"
-              className="inline-flex cursor-pointer items-center gap-[0.8rem] rounded-[var(--radius-pill)] border-0 bg-[var(--color-accent)] px-[1.9rem] py-[0.95rem] font-mono text-[0.72rem] tracking-[0.2em] text-[var(--color-on-accent)] transition-[background-color,transform] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-luxury)] hover:-translate-y-px hover:bg-[var(--color-accent-hover)]"
+              className="inline-flex min-h-[61px] max-w-full cursor-pointer items-center justify-center gap-4 rounded-full border-0 bg-[var(--color-accent)] px-6 py-[19px] font-mono text-xs leading-[23px] font-normal tracking-[0.2em] text-[var(--color-on-accent)] min-[400px]:px-11 min-[400px]:text-sm transition-[background-color,transform] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-luxury)] hover:-translate-y-px hover:bg-[var(--color-accent-hover)]"
             >
               <span data-editable="home-viewing-submit-label">REQUEST AN INVITATION</span>
               <span aria-hidden="true">→</span>
@@ -233,13 +234,13 @@ export default function ViewingSection() {
 
             <a
               href="mailto:atelier@marengo.it"
-              className="font-mono text-[0.72rem] tracking-[0.16em] text-[var(--color-muted-on-light)] no-underline hover:text-[var(--color-accent)]"
+              className="font-mono text-sm font-normal tracking-[0.16em] text-[var(--color-text-on-light)] opacity-65 no-underline hover:text-[var(--color-accent)] hover:opacity-100"
             >
               <span data-editable="home-viewing-direct-email">ATELIER@MARENGO.IT</span>
             </a>
           </div>
 
-          <div className="min-h-[1.4rem]" aria-live="polite">
+          <div className="absolute top-full left-0 mt-4 w-full" aria-live="polite">
             {status === 'error-name' && (
               <p
                 role="alert"
@@ -264,7 +265,7 @@ export default function ViewingSection() {
                 data-editable="home-viewing-success-message"
                 className="m-0 text-[0.88rem] font-medium text-[var(--color-success)]"
               >
-                Your private viewing request has been noted for our next Turin showing.
+                Your private viewing request has been noted for our next Modena showing.
               </p>
             )}
           </div>

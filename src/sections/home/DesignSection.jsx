@@ -162,19 +162,20 @@ export default function DesignSection() {
           <span className="absolute top-1/2 left-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--color-text)]" />
         </div>
 
-        <div className="pointer-pass-shell relative z-[6] mx-auto grid h-full w-[min(100%-3rem,94rem)] grid-cols-1 grid-rows-[auto_1fr_auto] items-start gap-x-8 gap-y-6 pt-[calc(var(--header-height)+1.5rem)] pb-[clamp(2.2rem,4.5vh,3.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(17rem,23.5rem)] lg:grid-rows-[1fr_auto]">
-          <div className="max-w-[28rem]">
+        <div className="pointer-pass-shell relative z-[6] mx-auto grid h-full w-[calc(100%-clamp(2.5rem,8.125vw,10rem))] grid-cols-1 grid-rows-[auto_1fr_auto] items-start gap-x-8 gap-y-6 pt-[calc(var(--header-height)+1.5rem)] pb-[clamp(2.2rem,4.5vh,3.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(17rem,23.5rem)] lg:grid-rows-[1fr_auto]">
+          <div className="min-w-0 lg:pt-6">
             <span
               data-editable="home-design-eyebrow"
-              className="mb-4 block font-mono text-[0.6875rem] font-medium tracking-[0.24em] text-[var(--color-highlight)] uppercase"
+              className="mb-3 block font-mono text-xs leading-[18px] font-normal tracking-[0.12em] text-[var(--color-highlight)] uppercase"
             >
               DESIGN
             </span>
             <h2
               data-editable="home-design-title"
-              className="m-0 font-display text-[clamp(2rem,4.1vw,3.35rem)] leading-[1.05] font-light tracking-[0.04em] text-[var(--color-text)]"
+              className="design-heading"
             >
-              EVERY LINE DRAWN ONCE.
+              <span className="block">EVERY LINE</span>{' '}
+              <span className="block">DRAWN ONCE.</span>
             </h2>
           </div>
 

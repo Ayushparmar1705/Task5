@@ -418,23 +418,23 @@ export default function HeroSection() {
               pointerEvents: introFade > 0.2 ? 'auto' : 'none',
             }}
           >
-            <h1 className="absolute top-[clamp(5.5rem,15.5vh,9.6rem)] left-0 m-0 leading-[0.9] font-light tracking-[0.03em] [text-shadow:0_0.5rem_2rem_var(--color-shadow-ink)]">
+            <h1 className="hero-headline">
               <span
                 data-editable="home-hero-headline-top"
-                className="block font-display text-[clamp(3rem,6.8vw,6.1rem)] font-light tracking-[0.04em] text-[var(--color-text)]"
+                className="hero-headline__word block"
               >
                 REDISCOVER
               </span>
-              <span className="mt-[0.08em] block">
+              <span className="hero-headline__second-line">
                 <em
                   data-editable="home-hero-headline-prefix"
-                  className="mr-[0.2em] font-serif text-[clamp(2.6rem,5.4vw,4.9rem)] font-normal italic text-[var(--color-text)]"
+                  className="hero-headline__prefix"
                 >
                   the
                 </em>{' '}
                 <span
                   data-editable="home-hero-headline-main"
-                  className="inline-block font-display text-[clamp(3rem,6.8vw,6.1rem)] font-light italic tracking-[0.04em] text-[var(--color-text)]"
+                  className="hero-headline__word inline-block italic"
                 >
                   CLASSICS
                 </span>
