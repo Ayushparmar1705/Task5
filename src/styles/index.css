@@ -350,32 +350,19 @@
   }
 }
 
-.hero-veil-glow {
-  background: radial-gradient(ellipse 34% 24% at 44% 58%,
-      var(--color-highlight-soft) 0%,
-      transparent 70%);
+.hero-camera-spotlight {
   mix-blend-mode: screen;
-  animation: veilPulse 3.6s ease-in-out infinite;
-}
-
-.hero-cloth-breathe {
-  animation: clothBreathe 6.5s ease-in-out infinite;
-  transform-origin: center bottom;
-}
-
-.hero-gallery__shot,
-.hero-gallery__fabric {
-  position: absolute;
-  inset: 0;
+  transition: opacity 180ms linear;
 }
 
 .hero-gallery__shot {
-  will-change: transform, opacity;
-  transform-origin: 50% 60%;
+  position: absolute;
+  inset: 0;
+  will-change: transform, filter;
+  transform-origin: 50% 50%;
 }
 
-.hero-gallery__media,
-.hero-gallery__cloth-mesh {
+.hero-gallery__media {
   position: absolute;
   inset: 0;
   display: block;
@@ -385,16 +372,7 @@
   object-position: center;
 }
 
-.hero-gallery__cloth-mesh {
-  pointer-events: none;
-}
-
-.hero-gallery__reflection {
-  mask-image: linear-gradient(to bottom, transparent 70%, var(--color-background) 85%);
-  pointer-events: none;
-}
-
-/* Keep the whole car and billowing sheet visible on portrait screens. */
+/* Keep the full car silhouette balanced on portrait screens. */
 @media (max-aspect-ratio: 1/1) {
   .hero-gallery__media {
     object-fit: contain;
@@ -515,30 +493,6 @@
 
 .design-tab-btn.is-active::after {
   transform: scaleX(1);
-}
-
-@keyframes veilPulse {
-
-  0%,
-  100% {
-    opacity: 0.45;
-  }
-
-  50% {
-    opacity: 0.85;
-  }
-}
-
-@keyframes clothBreathe {
-
-  0%,
-  100% {
-    filter: brightness(1);
-  }
-
-  50% {
-    filter: brightness(1.04);
-  }
 }
 
 @keyframes atelierMarqueeRtl {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import HeroClothReveal from '../../components/HeroClothReveal.jsx';
+import HeroCameraStage from '../../components/HeroCameraStage.jsx';
 import { advanceCameraMotion, easeCamera } from '../../utils/heroMotion.js';
 import {
   formatReelTimecode,
@@ -340,19 +340,19 @@ export default function HeroSection() {
   const introBlur = Math.min(18, displayProgress * 110);
 
   const actOneOpacity =
-    displayProgress > 0.06 && displayProgress < 0.49
-      ? Math.min(1, (displayProgress - 0.06) / 0.1, (0.49 - displayProgress) / 0.08)
+    displayProgress > 0.08 && displayProgress < 0.4
+      ? Math.min(1, (displayProgress - 0.08) / 0.08, (0.4 - displayProgress) / 0.08)
       : 0;
   const actTwoOpacity =
-    displayProgress >= 0.52 && displayProgress < 0.78
-      ? Math.min(1, (displayProgress - 0.52) / 0.08, (0.78 - displayProgress) / 0.08)
+    displayProgress >= 0.42 && displayProgress < 0.69
+      ? Math.min(1, (displayProgress - 0.42) / 0.08, (0.69 - displayProgress) / 0.08)
       : 0;
   const actThreeOpacity =
-    displayProgress >= 0.8 && displayProgress < 0.93
-      ? Math.min(1, (displayProgress - 0.8) / 0.04, (0.93 - displayProgress) / 0.04)
+    displayProgress >= 0.71 && displayProgress < 0.89
+      ? Math.min(1, (displayProgress - 0.71) / 0.06, (0.89 - displayProgress) / 0.06)
       : 0;
 
-  const finaleOpacity = Math.max(0, Math.min(1, (displayProgress - 0.87) / 0.11));
+  const finaleOpacity = Math.max(0, Math.min(1, (displayProgress - 0.86) / 0.11));
 
   const arcHandle = getArcPoint(displayProgress);
   const speedDirection = velocityRate >= 0 ? '>>' : '<<';
@@ -378,7 +378,7 @@ export default function HeroSection() {
         onPointerCancel={endDrag}
         onLostPointerCapture={endDrag}
       >
-        <HeroClothReveal progress={displayProgress} reducedMotion={reducedMotion} />
+        <HeroCameraStage progress={displayProgress} reducedMotion={reducedMotion} />
 
         <div
           className="pointer-events-none absolute inset-0 z-[2] bg-[image:var(--color-vignette)] opacity-30"
@@ -521,7 +521,7 @@ export default function HeroSection() {
                 data-editable="home-hero-act1-title"
                 className="font-serif text-[clamp(1.65rem,2.8vw,2.35rem)] italic text-[var(--color-text)]"
               >
-                The veil
+                Approach
               </span>
             </div>
             <div
@@ -555,7 +555,7 @@ export default function HeroSection() {
                 data-editable="home-hero-act3-title"
                 className="font-serif text-[clamp(1.65rem,2.8vw,2.35rem)] italic text-[var(--color-text)]"
               >
-                Unveiled
+                In full
               </span>
             </div>
           </div>

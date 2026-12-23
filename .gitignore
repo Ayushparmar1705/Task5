@@ -32,3 +32,6 @@ React_Website_Template_AI_Build_Instructions.docx
 *.mp4
 *.doc
 *.docx
+
+.vercel
+.env*
