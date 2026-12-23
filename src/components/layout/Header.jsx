@@ -2,21 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [headerLogoHidden, setHeaderLogoHidden] = useState(false);
   const [drawerLogoHidden, setDrawerLogoHidden] = useState(false);
   const toggleBtnRef = useRef(null);
   const firstDrawerLinkRef = useRef(null);
   const wasOpenRef = useRef(false);
-
-  useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 36);
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   useEffect(() => {
     if (menuOpen) {
@@ -53,11 +43,7 @@ export default function Header() {
   return (
     <header
       data-section-id="shared-header"
-      className={`site-header fixed inset-x-0 top-0 z-[100] flex h-[var(--header-height)] items-center border-b transition-colors duration-[480ms] ease-[var(--ease-luxury)] ${
-        scrolled
-          ? 'border-[var(--color-border)] bg-[var(--color-overlay-strong)] backdrop-blur-md'
-          : 'border-[var(--color-border)] bg-gradient-to-b from-[var(--color-overlay)] to-transparent'
-      }`}
+      className="site-header fixed inset-x-0 top-0 z-[100] flex h-[var(--header-height)] items-center border-b border-[var(--color-border)] bg-transparent"
     >
       <div className="site-header__inner">
         <div className="site-header__identity">
