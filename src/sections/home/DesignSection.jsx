@@ -343,7 +343,7 @@ export default function DesignSection() {
               type="button"
               role="tab"
               aria-selected={activeIndex === 0}
-              className={`design-tab-btn relative min-w-[4.5rem] cursor-pointer border-0 border-b border-[var(--color-border)] bg-transparent px-0 pt-0 pb-2.5 text-left font-mono text-[0.72rem] tracking-[0.16em] transition-colors duration-200 ${
+              className={`design-tab-btn relative min-w-[4.5rem] cursor-pointer border-0 border-t border-[var(--color-border)] bg-transparent px-0 pt-2.5 pb-0 text-left font-mono text-[0.72rem] tracking-[0.16em] transition-colors duration-200 ${
                 activeIndex === 0
                   ? 'is-active text-[var(--color-text)]'
                   : 'text-[var(--color-muted)]'
@@ -356,7 +356,7 @@ export default function DesignSection() {
               type="button"
               role="tab"
               aria-selected={activeIndex === 1}
-              className={`design-tab-btn relative min-w-[4.5rem] cursor-pointer border-0 border-b border-[var(--color-border)] bg-transparent px-0 pt-0 pb-2.5 text-left font-mono text-[0.72rem] tracking-[0.16em] transition-colors duration-200 ${
+              className={`design-tab-btn relative min-w-[4.5rem] cursor-pointer border-0 border-t border-[var(--color-border)] bg-transparent px-0 pt-2.5 pb-0 text-left font-mono text-[0.72rem] tracking-[0.16em] transition-colors duration-200 ${
                 activeIndex === 1
                   ? 'is-active text-[var(--color-text)]'
                   : 'text-[var(--color-muted)]'
@@ -369,7 +369,7 @@ export default function DesignSection() {
               type="button"
               role="tab"
               aria-selected={activeIndex === 2}
-              className={`design-tab-btn relative min-w-[4.5rem] cursor-pointer border-0 border-b border-[var(--color-border)] bg-transparent px-0 pt-0 pb-2.5 text-left font-mono text-[0.72rem] tracking-[0.16em] transition-colors duration-200 ${
+              className={`design-tab-btn relative min-w-[4.5rem] cursor-pointer border-0 border-t border-[var(--color-border)] bg-transparent px-0 pt-2.5 pb-0 text-left font-mono text-[0.72rem] tracking-[0.16em] transition-colors duration-200 ${
                 activeIndex === 2
                   ? 'is-active text-[var(--color-text)]'
                   : 'text-[var(--color-muted)]'
@@ -382,7 +382,7 @@ export default function DesignSection() {
               type="button"
               role="tab"
               aria-selected={activeIndex === 3}
-              className={`design-tab-btn relative min-w-[4.5rem] cursor-pointer border-0 border-b border-[var(--color-border)] bg-transparent px-0 pt-0 pb-2.5 text-left font-mono text-[0.72rem] tracking-[0.16em] transition-colors duration-200 ${
+              className={`design-tab-btn relative min-w-[4.5rem] cursor-pointer border-0 border-t border-[var(--color-border)] bg-transparent px-0 pt-2.5 pb-0 text-left font-mono text-[0.72rem] tracking-[0.16em] transition-colors duration-200 ${
                 activeIndex === 3
                   ? 'is-active text-[var(--color-text)]'
                   : 'text-[var(--color-muted)]'

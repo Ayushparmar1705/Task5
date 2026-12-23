@@ -53,17 +53,17 @@ export default function Header() {
   return (
     <header
       data-section-id="shared-header"
-      className={`fixed inset-x-0 top-0 z-[100] flex h-[var(--header-height)] items-center border-b transition-colors duration-[480ms] ease-[var(--ease-luxury)] ${
+      className={`site-header fixed inset-x-0 top-0 z-[100] flex h-[var(--header-height)] items-center border-b transition-colors duration-[480ms] ease-[var(--ease-luxury)] ${
         scrolled
           ? 'border-[var(--color-border)] bg-[var(--color-overlay-strong)] backdrop-blur-md'
-          : 'border-transparent bg-gradient-to-b from-[var(--color-overlay)] to-transparent'
+          : 'border-[var(--color-border)] bg-gradient-to-b from-[var(--color-overlay)] to-transparent'
       }`}
     >
-      <div className="mx-auto flex w-[min(100%-2.5rem,94rem)] items-center justify-between gap-6">
-        <div className="flex min-w-0 items-center gap-4.5">
+      <div className="site-header__inner">
+        <div className="site-header__identity">
           <a
             href="#hero"
-            className="inline-flex shrink-0 items-center gap-3 no-underline"
+            className="site-header__brand"
             aria-label="Marengo home"
           >
             {!headerLogoHidden && (
@@ -71,33 +71,28 @@ export default function Header() {
                 data-editable="shared-header-logo"
                 src="/images/marengo-logo.svg"
                 alt=""
-                className="h-6 w-auto max-w-[4.5rem] shrink-0 object-contain"
+                className="site-header__logo"
                 onError={() => setHeaderLogoHidden(true)}
               />
             )}
             <span
               data-editable="shared-header-brand-name"
-              className="whitespace-nowrap font-display text-[0.92rem] font-medium tracking-[0.34em] text-[var(--color-text)] uppercase"
+              className="site-header__wordmark"
             >
               MARENGO
             </span>
           </a>
 
-          <span
-            className="hidden h-6 w-px shrink-0 bg-[var(--color-border)] lg:block"
-            aria-hidden="true"
-          />
-
           <p
             data-editable="shared-header-tagline"
-            className="m-0 hidden max-w-[11.5rem] text-[0.7rem] leading-[1.32] text-[var(--color-text)] opacity-78 lg:block"
+            className="site-header__tagline"
           >
-            A classic grand tourer built as if 1964 never ended
+            A classic grand tourer<br />built as if 1961 never ended
           </p>
         </div>
 
         <nav
-          className="ml-auto hidden items-center gap-[clamp(1.35rem,2.6vw,2.5rem)] md:flex"
+          className="site-header__nav"
           aria-label="Primary navigation"
         >
           <a
@@ -129,13 +124,13 @@ export default function Header() {
         <button
           ref={toggleBtnRef}
           type="button"
-          className="group inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0"
+          className="site-header__menu group inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0"
           aria-expanded={menuOpen}
           aria-controls="site-drawer-menu"
           aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           onClick={() => setMenuOpen((prev) => !prev)}
         >
-          <span className="flex w-[1.35rem] flex-col gap-1.5" aria-hidden="true">
+          <span className="site-header__menu-lines" aria-hidden="true">
             <span className="block h-[1.5px] w-full bg-[var(--color-text)] transition-transform duration-200 group-hover:-translate-x-0.5" />
             <span className="block h-[1.5px] w-full bg-[var(--color-text)] transition-transform duration-200 group-hover:translate-x-0.5" />
           </span>

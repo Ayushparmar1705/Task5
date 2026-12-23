@@ -218,19 +218,19 @@ export default function AtelierSection() {
               aria-hidden="true"
             />
             <div
-              className="atelier-card__caption pointer-pass-shell relative z-[4] flex h-full items-end gap-6 p-[clamp(2rem,4vw,3.5rem)]"
+              className="atelier-card__caption pointer-pass-shell"
             >
               <strong
                 data-editable="home-atelier-card1-number"
-                className="font-display text-[clamp(3.6rem,7vw,5.8rem)] leading-[0.84] font-light tracking-[-0.015em] text-[var(--color-text)]"
+                className="atelier-card__number"
               >
-                1,650
+                1,400
               </strong>
               <span
                 data-editable="home-atelier-card1-label"
-                className="max-w-[15rem] pb-1 font-mono text-[0.7rem] leading-[1.45] tracking-[0.16em] text-[var(--color-text)] opacity-90"
+                className="atelier-card__label"
               >
-                HOURS OF HAND-BEATEN ALUMINIUM
+                HOURS OF HAND-BEATEN<br />ALUMINIUM
               </span>
             </div>
           </div>
@@ -255,19 +255,19 @@ export default function AtelierSection() {
               aria-hidden="true"
             />
             <div
-              className="atelier-card__caption pointer-pass-shell relative z-[4] flex h-full items-end justify-end gap-6 p-[clamp(2rem,4vw,3.5rem)]"
+              className="atelier-card__caption atelier-card__caption--right pointer-pass-shell"
             >
               <strong
                 data-editable="home-atelier-card2-number"
-                className="font-display text-[clamp(3.6rem,7vw,5.8rem)] leading-[0.84] font-light tracking-[-0.015em] text-[var(--color-text)]"
+                className="atelier-card__number"
               >
-                14
+                11
               </strong>
               <span
                 data-editable="home-atelier-card2-label"
-                className="max-w-[15rem] pb-1 font-mono text-[0.7rem] leading-[1.45] tracking-[0.16em] text-[var(--color-text)] opacity-90"
+                className="atelier-card__label"
               >
-                COATS OF BLU NOTTE, RUBBED BACK BY HAND
+                COATS OF OXBLOOD, RUBBED<br />BACK BY HAND
               </span>
             </div>
           </div>

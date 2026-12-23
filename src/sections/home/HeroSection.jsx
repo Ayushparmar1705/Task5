@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import HeroClothReveal from '../../components/HeroClothReveal.jsx';
-import { advanceCameraMotion, easeCamera, getHeroCameraPose } from '../../utils/heroMotion.js';
+import { advanceCameraMotion, easeCamera } from '../../utils/heroMotion.js';
 import {
   formatReelTimecode,
   getStickySectionProgress,
@@ -10,9 +10,9 @@ import {
 function getArcPoint(progress) {
   // Curved Bezier arc bowing to the right side over the car
   const t = Math.max(0, Math.min(1, progress));
-  const p0 = { x: 54, y: 24 };
-  const p1 = { x: 76, y: 46 };
-  const p2 = { x: 64, y: 80 };
+  const p0 = { x: 55.4, y: 26.5 };
+  const p1 = { x: 82, y: 48 };
+  const p2 = { x: 70, y: 100 };
   const oneMinusT = 1 - t;
   const x = oneMinusT * oneMinusT * p0.x + 2 * oneMinusT * t * p1.x + t * t * p2.x;
   const y = oneMinusT * oneMinusT * p0.y + 2 * oneMinusT * t * p1.y + t * t * p2.y;
@@ -313,10 +313,6 @@ export default function HeroSection() {
     }
   };
 
-  const selectCamera = (progress) => {
-    playToProgress(progress, 850 + 1600 * Math.abs(progress - displayRef.current));
-  };
-
   const handleShare = async () => {
     const shareUrl = window.location.href;
     try {
@@ -359,7 +355,6 @@ export default function HeroSection() {
   const finaleOpacity = Math.max(0, Math.min(1, (displayProgress - 0.87) / 0.11));
 
   const arcHandle = getArcPoint(displayProgress);
-  const activeCamera = getHeroCameraPose(displayProgress, reducedMotion).activeCamera;
   const speedDirection = velocityRate >= 0 ? '>>' : '<<';
   const speedValue = Math.abs(velocityRate).toFixed(1);
   const isSlow = Math.abs(velocityRate) > 0.05 && Math.abs(velocityRate) < 0.95;
@@ -398,16 +393,16 @@ export default function HeroSection() {
           aria-hidden="true"
         >
           <path
-            d="M 54 24 Q 76 46 64 80"
+            d="M 55.4 26.5 Q 82 48 70 100"
             fill="none"
             stroke="currentColor"
-            strokeWidth="0.16"
-            strokeDasharray="0.4 0.4"
+            strokeWidth="1"
+            vectorEffect="non-scaling-stroke"
           />
         </svg>
 
         {/* Foreground interactive overlay shell */}
-        <div className="hero-content-shell pointer-pass-shell relative z-[5] mx-auto h-full w-[min(100%-3rem,94rem)]">
+        <div className="hero-content-shell pointer-pass-shell relative z-[5] mx-auto h-full w-full">
           {/* Initial Hero Headline */}
           <div
             className="pointer-events-none absolute inset-0"
@@ -442,7 +437,7 @@ export default function HeroSection() {
             </h1>
             <p
               data-editable="home-hero-subtitle"
-              className="absolute bottom-[6.2rem] left-0 m-0 max-w-[19rem] text-[0.88rem] leading-[1.48] text-[var(--color-text)] opacity-92 [text-shadow:0_0.25rem_1rem_var(--color-shadow-ink)] md:bottom-[clamp(4.1rem,9.2vh,6.6rem)] md:left-[clamp(0rem,42vw,36rem)] md:max-w-[24.5rem]"
+              className="hero-subtitle"
             >
               A grand tourer that spent sixty years under a dust sheet — and came out exactly as it
               was meant to be.
@@ -451,8 +446,8 @@ export default function HeroSection() {
 
           {/* Top-right Reel HUD */}
           <div
-            className={`absolute top-[calc(var(--header-height)+1rem)] right-0 text-right font-mono text-[0.72rem] tracking-[0.18em] text-[var(--color-text)] transition-opacity duration-[480ms] ease-[var(--ease-luxury)] ${
-              hasInteracted || displayProgress > 0.01 ? 'opacity-88' : 'opacity-0'
+            className={`hero-reel absolute text-right font-mono text-[var(--color-text)] transition-opacity duration-[480ms] ease-[var(--ease-luxury)] ${
+              hasInteracted || displayProgress > 0.01 ? 'opacity-88' : 'opacity-35'
             }`}
             aria-live="polite"
           >
@@ -496,12 +491,12 @@ export default function HeroSection() {
             onKeyDown={handleSliderKeyDown}
           >
             <span
-              className="h-3.5 w-3.5 shrink-0 rounded-full bg-[var(--color-text)] shadow-[0_0_0_0.3rem_var(--color-text-glow),0_0_1.25rem_var(--color-text-glow-strong)] transition-transform duration-200 group-hover:scale-120 group-focus-visible:scale-120"
+              className="hero-drag-handle__dot shrink-0 rounded-full bg-[var(--color-text)] transition-transform duration-200 group-hover:scale-120 group-focus-visible:scale-120"
               aria-hidden="true"
             />
             <span
               data-editable="home-hero-drag-label"
-              className="whitespace-nowrap font-mono text-[0.68rem] tracking-[0.22em] uppercase [text-shadow:0_0.15rem_0.75rem_var(--color-shadow-ink)]"
+              className="hero-drag-handle__label whitespace-nowrap uppercase [text-shadow:0_0.15rem_0.75rem_var(--color-shadow-ink)]"
             >
               DRAG TO REVEAL
             </span>
@@ -509,7 +504,7 @@ export default function HeroSection() {
 
           {/* Three-Act Captions (bottom-left during scrub) */}
           <div
-            className="pointer-events-none absolute bottom-[clamp(4.8rem,10vh,7.2rem)] left-0"
+            className="hero-act-caption pointer-events-none absolute bottom-[clamp(4.8rem,10vh,7.2rem)]"
             aria-live="polite"
           >
             <div
@@ -526,7 +521,7 @@ export default function HeroSection() {
                 data-editable="home-hero-act1-title"
                 className="font-serif text-[clamp(1.65rem,2.8vw,2.35rem)] italic text-[var(--color-text)]"
               >
-                The lift
+                The veil
               </span>
             </div>
             <div
@@ -543,7 +538,7 @@ export default function HeroSection() {
                 data-editable="home-hero-act2-title"
                 className="font-serif text-[clamp(1.65rem,2.8vw,2.35rem)] italic text-[var(--color-text)]"
               >
-                The silhouette
+                The line
               </span>
             </div>
             <div
@@ -567,7 +562,7 @@ export default function HeroSection() {
 
           {/* Finale Reveal Overlay */}
           <div
-            className="pointer-events-none absolute inset-x-0 top-[calc(var(--header-height)+0.25rem)] bottom-[clamp(4.5rem,9vh,6.5rem)] flex flex-col items-start justify-between md:flex-row"
+            className="hero-finale pointer-events-none absolute top-[calc(var(--header-height)+0.25rem)] bottom-[clamp(4.5rem,9vh,6.5rem)] flex flex-col items-start justify-between md:flex-row"
             style={{
               opacity: finaleOpacity,
               transform: `translate3d(0, ${((1 - finaleOpacity) * 22).toFixed(1)}px, 0)`,
@@ -594,7 +589,7 @@ export default function HeroSection() {
                 data-editable="home-hero-finale-year"
                 className="text-stroke-year -mb-2 block font-display text-[clamp(6.4rem,13.5vw,12rem)] leading-[0.82] font-light tracking-[0.06em]"
               >
-                1964
+                1961
               </span>
               <p className="m-0 mb-5 font-display text-[clamp(1.45rem,2.55vw,2.2rem)] leading-[1.08] font-normal tracking-[0.03em] text-[var(--color-text)]">
                 <span data-editable="home-hero-finale-motto-line1-a">LOOKS</span>{' '}
@@ -617,28 +612,13 @@ export default function HeroSection() {
                 data-editable="home-hero-finale-caption"
                 className="m-0 ml-auto max-w-[20.5rem] font-body text-[0.82rem] leading-[1.65] font-light tracking-[0.01em] text-[var(--color-text)] opacity-90"
               >
-                Coachbuilt by hand in Turin. Twelve cars, each a year in the making.
+                Coachbuilt by hand in Modena. Twelve cars, each a year in the making.
               </p>
             </div>
           </div>
 
-          <div className="hero-camera-nav" role="group" aria-label="Choose a camera angle">
-            <button type="button" aria-pressed={activeCamera === 'rear'} onClick={() => selectCamera(0.47)}>
-              <span aria-hidden="true">01</span>
-              <span data-editable="home-hero-camera-rear">REAR ¾</span>
-            </button>
-            <button type="button" aria-pressed={activeCamera === 'side'} onClick={() => selectCamera(0.67)}>
-              <span aria-hidden="true">02</span>
-              <span data-editable="home-hero-camera-side">SIDE PROFILE</span>
-            </button>
-            <button type="button" aria-pressed={activeCamera === 'front'} onClick={() => selectCamera(1)}>
-              <span aria-hidden="true">03</span>
-              <span data-editable="home-hero-camera-front">FRONT ¾</span>
-            </button>
-          </div>
-
           {/* Bottom Utility Bar */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-5.5 flex items-center justify-between">
+          <div className="hero-utility pointer-events-none absolute bottom-5.5 flex items-center justify-between">
             <div className="inline-flex items-center gap-3">
               <button
                 type="button"

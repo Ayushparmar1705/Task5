@@ -44,7 +44,7 @@ test('cloth lifts across the car, then presents three angles with reversible scr
   expect(errors).toEqual([]);
 });
 
-test('dragging does not trigger autoplay, and keyboard and angle selectors stay synchronized', async ({ page }) => {
+test('dragging does not trigger autoplay, and scrolling and keyboard stay synchronized', async ({ page }) => {
   await openHero(page);
   const bounds = await slider(page).boundingBox();
   await page.mouse.move(bounds.x + 9, bounds.y + bounds.height / 2);
@@ -57,10 +57,10 @@ test('dragging does not trigger autoplay, and keyboard and angle selectors stay 
   expect(Number(await slider(page).getAttribute('aria-valuenow'))).toBe(progress);
   expect(progress).toBeGreaterThan(20);
   expect(progress).toBeLessThan(75);
-  await page.getByRole('button', { name: 'SIDE PROFILE' }).click();
+  await scrollToProgress(page, 0.67);
   await expect(gallery(page)).toHaveAttribute('data-camera', 'side');
   await expect(slider(page)).toHaveAttribute('aria-valuenow', '67');
-  await page.getByRole('button', { name: /FRONT/ }).click();
+  await slider(page).press('End');
   await expect(slider(page)).toHaveAttribute('aria-valuenow', '100');
   await expect(gallery(page)).toHaveAttribute('data-camera', 'front');
   await slider(page).press('Home');
@@ -85,11 +85,11 @@ test('portrait layouts preserve the full car and respect reduced motion', async 
   await expect(page.locator('.hero-gallery__cloth-mesh')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/hero-mobile.png' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByRole('button', { name: 'SIDE PROFILE' }).tap();
+  await scrollToProgress(page, 0.67);
   await expect(gallery(page)).toHaveAttribute('data-camera', 'side');
   await page.screenshot({ path: 'test-results/hero-mobile-side.png' });
   await page.setViewportSize({ width: 834, height: 1112 });
-  await page.getByRole('button', { name: /FRONT/ }).tap();
+  await scrollToProgress(page, 1);
   await expect(gallery(page)).toHaveAttribute('data-camera', 'front');
   await page.screenshot({ path: 'test-results/hero-tablet.png' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -113,8 +113,8 @@ test('texture replacement and WebGL context loss retain usable native media', as
 
 test('camera travel is gradual and wheel input interrupts it', async ({ page }) => {
   await openHero(page);
-  await page.getByRole('button', { name: /FRONT/ }).click();
-  await page.waitForTimeout(700);
+  await slider(page).click();
+  await expect.poll(async () => Number(await slider(page).getAttribute('aria-valuenow'))).toBeGreaterThan(0);
   const duringTravel = Number(await slider(page).getAttribute('aria-valuenow'));
   expect(duringTravel).toBeGreaterThan(0);
   expect(duringTravel).toBeLessThan(65);
