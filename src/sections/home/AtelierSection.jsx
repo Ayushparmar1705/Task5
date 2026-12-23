@@ -178,21 +178,21 @@ export default function AtelierSection() {
         <div className="mb-[clamp(2.5rem,5vw,4rem)] max-w-[36rem]">
           <span
             data-editable="home-atelier-eyebrow"
-            className="mb-4 block font-mono text-[0.6875rem] font-medium tracking-[0.24em] text-[var(--color-highlight)] uppercase"
+            className="mb-3 block font-mono text-xs leading-[18px] font-normal tracking-[0.14em] text-[var(--color-highlight)] uppercase"
           >
             THE ATELIER
           </span>
-          <h2 className="m-0 leading-[1.02] font-light">
+          <h2 className="m-0 leading-[1.04] font-normal">
             <span
               data-editable="home-atelier-title-main"
-              className="font-display text-[clamp(2.1rem,4.4vw,3.6rem)] tracking-[0.05em] text-[var(--color-text)]"
+              className="font-display text-[clamp(2.1rem,4.4vw,3.6rem)] font-normal tracking-[0.03em] text-[var(--color-text)]"
             >
               COACHBUILT,
             </span>
             <br />
             <em
               data-editable="home-atelier-title-accent"
-              className="font-serif text-[clamp(2.1rem,4.4vw,3.6rem)] italic text-[var(--color-text)]"
+              className="font-serif text-[clamp(2.25rem,4.7vw,3.85rem)] font-normal italic text-[var(--color-text)]"
             >
               not manufactured.
             </em>

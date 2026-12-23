@@ -380,15 +380,16 @@ export default function SpecificationSection() {
           <div>
             <span
               data-editable="home-spec-eyebrow"
-              className="mb-4 block font-mono text-[0.6875rem] font-medium tracking-[0.24em] text-[var(--color-highlight)] uppercase"
+              className="mb-3 block font-mono text-xs leading-[18px] font-normal tracking-[0.14em] text-[var(--color-highlight)] uppercase"
             >
               SPECIFICATION
             </span>
             <h2
               data-editable="home-spec-title"
-              className="m-0 mb-9 max-w-[32rem] font-display text-[clamp(1.95rem,3.3vw,2.95rem)] leading-[1.08] font-light tracking-[0.03em] text-[var(--color-text)]"
+              className="m-0 mb-9 max-w-[32rem] font-display text-[clamp(1.95rem,3.3vw,2.95rem)] leading-[1.08] font-normal tracking-[0.04em] text-[var(--color-text)]"
             >
-              NUMBERS FROM ANOTHER TIME.
+              <span className="block">NUMBERS FROM</span>
+              <span className="block">ANOTHER TIME.</span>
             </h2>
 
             <div
@@ -603,7 +604,7 @@ export default function SpecificationSection() {
 
             <p
               data-editable="home-spec-footnote"
-              className="mt-5.5 font-mono text-[0.66rem] tracking-[0.18em] text-[var(--color-muted)]"
+              className="mt-6 font-mono text-[0.68rem] font-normal tracking-[0.18em] text-[var(--color-text)] opacity-55"
             >
               CONCEPT FIGURES — ILLUSTRATIVE.
             </p>

@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { getStickySectionProgress, prefersReducedMotion } from '../../utils/scrollProgress.js';
 
 const STEP_POSES = [
-  { origin: '32% 66%', tx: 6, ty: -8, scale: 1.5, dotX: 37.7, dotY: 64.9 },
-  { origin: '44% 74%', tx: -2, ty: -12, scale: 1.56, dotX: 40.3, dotY: 67.8 },
-  { origin: '54% 46%', tx: -16, ty: 2, scale: 1.6, dotX: 41.2, dotY: 48.8 },
-  { origin: '50% 62%', tx: -12, ty: -6, scale: 1.64, dotX: 40.3, dotY: 60.1 },
+  { origin: '30% 68%', tx: 8, ty: -14, scale: 2.05, dotX: 41.7, dotY: 59.3 },
+  { origin: '42% 76%', tx: -4, ty: -18, scale: 2.15, dotX: 39.9, dotY: 61.7 },
+  { origin: '54% 46%', tx: -18, ty: 4, scale: 2.18, dotX: 40.4, dotY: 51.1 },
+  { origin: '50% 64%', tx: -14, ty: -8, scale: 2.22, dotX: 39.1, dotY: 57.1 },
 ];
 
 function lerp(a, b, t) {
@@ -140,8 +140,8 @@ export default function DesignSection() {
           <line
             x1={shownDot.x}
             y1={shownDot.y}
-            x2="65.5"
-            y2="20"
+            x2="63.5"
+            y2="19.5"
             stroke="var(--color-highlight)"
             strokeWidth="0.14"
           />
@@ -162,7 +162,7 @@ export default function DesignSection() {
           <span className="absolute top-1/2 left-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--color-text)]" />
         </div>
 
-        <div className="pointer-pass-shell relative z-[6] mx-auto grid h-full w-[calc(100%-clamp(2.5rem,8.125vw,10rem))] grid-cols-1 grid-rows-[auto_1fr_auto] items-start gap-x-8 gap-y-6 pt-[calc(var(--header-height)+1.5rem)] pb-[clamp(2.2rem,4.5vh,3.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(17rem,23.5rem)] lg:grid-rows-[1fr_auto]">
+        <div className="pointer-pass-shell relative z-[6] mx-auto grid h-full w-[calc(100%-clamp(2.5rem,8.125vw,10rem))] grid-cols-1 grid-rows-[auto_1fr_auto] items-start gap-x-8 gap-y-6 pt-[calc(var(--header-height)+1.5rem)] pb-[clamp(2.2rem,4.5vh,3.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(20rem,min(33rem,31vw))] lg:grid-rows-[1fr_auto]">
           <div className="min-w-0 lg:pt-6">
             <span
               data-editable="home-design-eyebrow"
@@ -218,7 +218,7 @@ export default function DesignSection() {
                 }`}
                 aria-hidden={activeIndex !== 0}
               >
-                <div className="design-inset-interactive mb-4.5 aspect-[16/10] w-full overflow-hidden border border-[var(--color-border)] bg-[var(--color-background)] shadow-[var(--shadow-card)]">
+                <div className="design-inset-interactive mb-5 aspect-[3/2] max-h-[42vh] w-full overflow-hidden rounded-[0.35rem] border border-[var(--color-border)] bg-[var(--color-background)] shadow-[var(--shadow-card)]">
                   <img
                     data-editable="home-design-detail1-image"
                     src="/images/detail-headlamps.webp"
@@ -228,13 +228,13 @@ export default function DesignSection() {
                 </div>
                 <h3
                   data-editable="home-design-detail1-title"
-                  className="m-0 mb-2 font-display text-xl font-normal tracking-[0.08em] text-[var(--color-text)]"
+                  className="m-0 mb-2.5 max-w-[14rem] font-display text-[clamp(1.45rem,2.1vw,1.9rem)] leading-[1.24] font-normal tracking-[0.04em] text-[var(--color-text)]"
                 >
                   CRYSTAL HEADLAMPS
                 </h3>
                 <p
                   data-editable="home-design-detail1-desc"
-                  className="m-0 text-sm leading-[1.6] text-[var(--color-muted)]"
+                  className="m-0 max-w-[24rem] font-body text-[0.94rem] leading-[1.58] font-normal text-[var(--color-text)] opacity-88"
                 >
                   Hand-blown glass over polished reflector bowls. They warm up slowly, like a valve
                   amplifier.
@@ -249,7 +249,7 @@ export default function DesignSection() {
                 }`}
                 aria-hidden={activeIndex !== 1}
               >
-                <div className="design-inset-interactive mb-4.5 aspect-[16/10] w-full overflow-hidden border border-[var(--color-border)] bg-[var(--color-background)] shadow-[var(--shadow-card)]">
+                <div className="design-inset-interactive mb-5 aspect-[3/2] max-h-[42vh] w-full overflow-hidden rounded-[0.35rem] border border-[var(--color-border)] bg-[var(--color-background)] shadow-[var(--shadow-card)]">
                   <img
                     data-editable="home-design-detail2-image"
                     src="/images/detail-wheels.webp"
@@ -259,13 +259,13 @@ export default function DesignSection() {
                 </div>
                 <h3
                   data-editable="home-design-detail2-title"
-                  className="m-0 mb-2 font-display text-xl font-normal tracking-[0.08em] text-[var(--color-text)]"
+                  className="m-0 mb-2.5 max-w-[14rem] font-display text-[clamp(1.45rem,2.1vw,1.9rem)] leading-[1.24] font-normal tracking-[0.04em] text-[var(--color-text)]"
                 >
                   72-SPOKE WIRE WHEELS
                 </h3>
                 <p
                   data-editable="home-design-detail2-desc"
-                  className="m-0 text-sm leading-[1.6] text-[var(--color-muted)]"
+                  className="m-0 max-w-[24rem] font-body text-[0.94rem] leading-[1.58] font-normal text-[var(--color-text)] opacity-88"
                 >
                   Laced and trued by one craftsman. Centre-lock knock-offs, chromed three times.
                 </p>
@@ -279,7 +279,7 @@ export default function DesignSection() {
                 }`}
                 aria-hidden={activeIndex !== 2}
               >
-                <div className="design-inset-interactive mb-4.5 aspect-[16/10] w-full overflow-hidden border border-[var(--color-border)] bg-[var(--color-background)] shadow-[var(--shadow-card)]">
+                <div className="design-inset-interactive mb-5 aspect-[3/2] max-h-[42vh] w-full overflow-hidden rounded-[0.35rem] border border-[var(--color-border)] bg-[var(--color-background)] shadow-[var(--shadow-card)]">
                   <img
                     data-editable="home-design-detail3-image"
                     src="/images/detail-cabin.webp"
@@ -289,13 +289,13 @@ export default function DesignSection() {
                 </div>
                 <h3
                   data-editable="home-design-detail3-title"
-                  className="m-0 mb-2 font-display text-xl font-normal tracking-[0.08em] text-[var(--color-text)]"
+                  className="m-0 mb-2.5 max-w-[14rem] font-display text-[clamp(1.45rem,2.1vw,1.9rem)] leading-[1.24] font-normal tracking-[0.04em] text-[var(--color-text)]"
                 >
                   QUILTED CABIN
                 </h3>
                 <p
                   data-editable="home-design-detail3-desc"
-                  className="m-0 text-sm leading-[1.6] text-[var(--color-muted)]"
+                  className="m-0 max-w-[24rem] font-body text-[0.94rem] leading-[1.58] font-normal text-[var(--color-text)] opacity-88"
                 >
                   Saddle Connolly-style hide, walnut and a wood-rim wheel. The clock is wound by
                   hand.
@@ -310,7 +310,7 @@ export default function DesignSection() {
                 }`}
                 aria-hidden={activeIndex !== 3}
               >
-                <div className="design-inset-interactive mb-4.5 aspect-[16/10] w-full overflow-hidden border border-[var(--color-border)] bg-[var(--color-background)] shadow-[var(--shadow-card)]">
+                <div className="design-inset-interactive mb-5 aspect-[3/2] max-h-[42vh] w-full overflow-hidden rounded-[0.35rem] border border-[var(--color-border)] bg-[var(--color-background)] shadow-[var(--shadow-card)]">
                   <img
                     data-editable="home-design-detail4-image"
                     src="/images/detail-vents.webp"
@@ -320,13 +320,13 @@ export default function DesignSection() {
                 </div>
                 <h3
                   data-editable="home-design-detail4-title"
-                  className="m-0 mb-2 font-display text-xl font-normal tracking-[0.08em] text-[var(--color-text)]"
+                  className="m-0 mb-2.5 max-w-[14rem] font-display text-[clamp(1.45rem,2.1vw,1.9rem)] leading-[1.24] font-normal tracking-[0.04em] text-[var(--color-text)]"
                 >
                   WING VENTS
                 </h3>
                 <p
                   data-editable="home-design-detail4-desc"
-                  className="m-0 text-sm leading-[1.6] text-[var(--color-muted)]"
+                  className="m-0 max-w-[24rem] font-body text-[0.94rem] leading-[1.58] font-normal text-[var(--color-text)] opacity-88"
                 >
                   Three chrome strakes that let the V12 breathe — and catch every light in the room.
                 </p>
