@@ -1,4 +1,37 @@
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
+const RADIANS = Math.PI / 180;
+
+// Stills of the opening view, shown until the 3D scene is ready. Retake them if the first
+// CAMERA_PATH entry, the car or the hall changes, or the picture will jump as the page loads.
+export const HERO_STILL = { wide: '/images/hero-start-wide.webp', tall: '/images/hero-start-tall.webp' };
+
+// The hall, in metres. The car's front axle is at x = 0, its nose points to -x, and its left
+// side faces +z. The car is parked: nothing in this file or in the scene ever moves it.
+export const HALL = {
+  centre: 1.38,
+  halfLength: 13,
+  halfWidth: 9.2,
+  ceiling: 6.4,
+  columnZ: 7.3,
+  columnX: [-8, -4, 0, 4, 8],
+};
+export const CAR = { centre: [1.45, 0.62, 0], halfLength: 2.5, halfWidth: 0.86, height: 1.37 };
+export const FRAMING = { fov: 33, portraitWidth: 54, portraitDistance: 6.1 };
+
+// The whole animation: one unbroken camera move from the nose, along the flank and round
+// behind the tail to the far rear corner. `angle` is where the camera stands (0 nose, 90 left side, 180 tail), `height` its eye
+// level, `distance` how far from the car, and `look` the point along the car it faces.
+export const CAMERA_PATH = [
+  { at: 0, phase: 'wide', angle: 40, height: 1.05, distance: 6.3, look: 1.3 },
+  { at: 0.22, phase: 'approach', angle: 30, height: 0.75, distance: 4.6, look: 0.7 },
+  { at: 0.5, phase: 'flank', angle: 90, height: 0.8, distance: 5.5, look: 1.45 },
+  { at: 0.7, phase: 'quarter', angle: 140, height: 1.0, distance: 5.2, look: 2.1 },
+  { at: 0.86, phase: 'tail', angle: 178, height: 1.15, distance: 5.6, look: 1.9 },
+  { at: 1, phase: 'pullback', angle: 206, height: 1.35, distance: 6.3, look: 1.5 },
+];
+
+// Limits for dragging and zooming.
+export const ORBIT = { minHeight: 0.35, maxHeight: 2.6, clearance: 1.1, maxDistance: 6.8, minZoom: 0.62, maxZoom: 1.25 };
 
 // Zero velocity and acceleration at both ends, so a move settles without a hitch.
 export function easeCamera(value) {
@@ -8,98 +41,81 @@ export function easeCamera(value) {
 
 // Exact critically damped spring: carry velocity through changing scroll/drag
 // targets, with the same response on 60 Hz and high refresh-rate displays.
-export function advanceCameraMotion(position, velocity, target, deltaSeconds) {
-  const frequency = 12;
+export function dampTowards(position, velocity, target, deltaSeconds, frequency = 10) {
   const offset = position - target;
   const impulse = velocity + frequency * offset;
   const decay = Math.exp(-frequency * deltaSeconds);
-  const next = target + (offset + impulse * deltaSeconds) * decay;
   return {
-    position: clamp(next),
-    velocity: next < 0 || next > 1 ? 0 : (velocity - frequency * impulse * deltaSeconds) * decay,
+    position: target + (offset + impulse * deltaSeconds) * decay,
+    velocity: (velocity - frequency * impulse * deltaSeconds) * decay,
   };
 }
 
-// Continuous single-shot camera spline across one scene:
-// Establish wide hall -> Zoom & push into crystal headlamp/grille ->
-// Track along Borrani wire wheel & fender vents -> Sweep fastback cabin ->
-// Crane pull-back to luminous full-car finale stance.
-const CAMERA_KEYFRAMES = [
-  { p: 0.0, scale: 1.04, fx: 50, fy: 52, rotate: 0.0, brightness: 0.9, contrast: 1.04, spotX: 48, spotY: 54, spotOpacity: 0.25, phase: 'wide' },
-  { p: 0.25, scale: 1.6, fx: 33, fy: 58, rotate: -0.55, brightness: 0.99, contrast: 1.07, spotX: 44, spotY: 55, spotOpacity: 0.52, phase: 'nose' },
-  { p: 0.52, scale: 1.76, fx: 46, fy: 55, rotate: 0.25, brightness: 1.03, contrast: 1.08, spotX: 52, spotY: 54, spotOpacity: 0.58, phase: 'profile' },
-  { p: 0.76, scale: 1.48, fx: 65, fy: 52, rotate: 0.55, brightness: 1.02, contrast: 1.06, spotX: 58, spotY: 50, spotOpacity: 0.45, phase: 'haunch' },
-  { p: 1.0, scale: 1.06, fx: 50, fy: 51.5, rotate: 0.0, brightness: 1.04, contrast: 1.03, spotX: 50, spotY: 50, spotOpacity: 0.3, phase: 'finale' },
-];
+export function advanceCameraMotion(position, velocity, target, deltaSeconds) {
+  const next = dampTowards(position, velocity, target, deltaSeconds);
+  const outside = next.position < 0 || next.position > 1;
+  return { position: clamp(next.position), velocity: outside ? 0 : next.velocity };
+}
 
-const catmullRom = (p0, p1, p2, p3, t) => {
+// Smooth curve through the path's values, at rest at both ends.
+function followPath(progress, key) {
+  const slope = (i) => {
+    const previous = CAMERA_PATH[i - 1];
+    const next = CAMERA_PATH[i + 1];
+    if (!previous || !next) return 0;
+    const before = (CAMERA_PATH[i][key] - previous[key]) / (CAMERA_PATH[i].at - previous.at);
+    const after = (next[key] - CAMERA_PATH[i][key]) / (next.at - CAMERA_PATH[i].at);
+    // Turning points come to rest, so the camera never overshoots a position.
+    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
+  };
+  let i = 0;
+  while (i < CAMERA_PATH.length - 2 && progress > CAMERA_PATH[i + 1].at) i += 1;
+  const a = CAMERA_PATH[i];
+  const b = CAMERA_PATH[i + 1];
+  const span = b.at - a.at;
+  const t = (progress - a.at) / span;
   const t2 = t * t;
   const t3 = t2 * t;
   return (
-    0.5 *
-    (2 * p1 +
-      (-p0 + p2) * t +
-      (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
-      (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+    a[key] * (2 * t3 - 3 * t2 + 1) +
+    slope(i) * span * (t3 - 2 * t2 + t) +
+    b[key] * (3 * t2 - 2 * t3) +
+    slope(i + 1) * span * (t3 - t2)
   );
-};
-
-function sampleSpline(progress) {
-  const tTotal = clamp(progress);
-  if (tTotal <= 0) return CAMERA_KEYFRAMES[0];
-  if (tTotal >= 1) return CAMERA_KEYFRAMES[CAMERA_KEYFRAMES.length - 1];
-
-  let idx = 0;
-  for (let i = 0; i < CAMERA_KEYFRAMES.length - 1; i += 1) {
-    if (tTotal >= CAMERA_KEYFRAMES[i].p && tTotal <= CAMERA_KEYFRAMES[i + 1].p) {
-      idx = i;
-      break;
-    }
-  }
-
-  const k0 = CAMERA_KEYFRAMES[Math.max(0, idx - 1)];
-  const k1 = CAMERA_KEYFRAMES[idx];
-  const k2 = CAMERA_KEYFRAMES[idx + 1];
-  const k3 = CAMERA_KEYFRAMES[Math.min(CAMERA_KEYFRAMES.length - 1, idx + 2)];
-  const localT = clamp((tTotal - k1.p) / Math.max(0.0001, k2.p - k1.p));
-
-  const fields = ['scale', 'fx', 'fy', 'rotate', 'brightness', 'contrast', 'spotX', 'spotY', 'spotOpacity'];
-  const sample = { phase: localT < 0.5 ? k1.phase : k2.phase };
-  for (const key of fields) {
-    sample[key] = catmullRom(k0[key], k1[key], k2[key], k3[key], localT);
-  }
-  return sample;
 }
 
-export function getHeroCameraPose(progress, reducedMotion = false) {
+// Closest the camera may stand to the car's centre in a direction, clear of the bodywork.
+export function getMinDistance(angle) {
+  const along = Math.abs(Math.cos(angle)) / (CAR.halfLength + ORBIT.clearance);
+  const across = Math.abs(Math.sin(angle)) / (CAR.halfWidth + ORBIT.clearance);
+  return 1 / Math.hypot(along, across);
+}
+
+const STILL = { turn: 0, lift: 0, zoom: 1 };
+
+// `orbit` is what the visitor adds by dragging and zooming: turn in degrees, lift in metres.
+export function getHeroCameraPose(progress, orbit = STILL, viewportAspect = 16 / 9) {
   const t = clamp(progress);
-  const sample = sampleSpline(t);
+  const nearest = CAMERA_PATH.reduce((best, key) =>
+    Math.abs(key.at - t) < Math.abs(best.at - t) ? key : best
+  );
+  const angle = (followPath(t, 'angle') + orbit.turn) * RADIANS;
+  const isPortrait = viewportAspect <= 1;
+  // Portrait screens keep further back so the whole car stays in frame.
+  const planned = Math.max(followPath(t, 'distance'), isPortrait ? FRAMING.portraitDistance : 0);
+  const distance = clamp(planned * orbit.zoom, getMinDistance(angle), ORBIT.maxDistance);
+  const height = clamp(followPath(t, 'height') + orbit.lift, ORBIT.minHeight, ORBIT.maxHeight);
 
-  if (reducedMotion) {
-    return {
-      phase: sample.phase,
-      transform: 'none',
-      filter: 'brightness(1) contrast(1.02)',
-      spotX: 50,
-      spotY: 50,
-      spotOpacity: 0.25,
-      scale: 1,
-    };
-  }
-
-  const scale = Math.max(1.03, sample.scale);
-  // Keep extra overscan margin so subtle rotation angles never expose viewport edges
-  const maxShift = Math.max(0, (scale - 1.015) * 50);
-  const tx = clamp(-scale * (sample.fx - 50), -maxShift, maxShift);
-  const ty = clamp(-scale * (sample.fy - 50), -maxShift, maxShift);
-
+  const across = Math.tan((FRAMING.portraitWidth / 2) * RADIANS);
+  const fov = isPortrait ? (2 * Math.atan(across / viewportAspect)) / RADIANS : FRAMING.fov;
   return {
-    phase: sample.phase,
-    scale,
-    transform: `translate3d(${tx.toFixed(4)}%, ${ty.toFixed(4)}%, 0) scale(${scale.toFixed(5)}) rotate(${sample.rotate.toFixed(3)}deg)`,
-    filter: `brightness(${sample.brightness.toFixed(3)}) contrast(${sample.contrast.toFixed(3)})`,
-    spotX: clamp(sample.spotX, 20, 80),
-    spotY: clamp(sample.spotY, 20, 80),
-    spotOpacity: clamp(sample.spotOpacity, 0, 0.7),
+    progress: t,
+    phase: nearest.phase,
+    isPortrait,
+    angle: angle / RADIANS,
+    distance,
+    fov: Math.min(98, fov),
+    eye: [CAR.centre[0] - Math.cos(angle) * distance, height, Math.sin(angle) * distance],
+    target: [followPath(t, 'look'), CAR.centre[1], 0],
   };
 }

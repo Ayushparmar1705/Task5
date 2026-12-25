@@ -12,7 +12,7 @@ function getArcPoint(progress) {
   const t = Math.max(0, Math.min(1, progress));
   const p0 = { x: 55.4, y: 26.5 };
   const p1 = { x: 82, y: 48 };
-  const p2 = { x: 70, y: 100 };
+  const p2 = { x: 70, y: 87 };
   const oneMinusT = 1 - t;
   const x = oneMinusT * oneMinusT * p0.x + 2 * oneMinusT * t * p1.x + t * t * p2.x;
   const y = oneMinusT * oneMinusT * p0.y + 2 * oneMinusT * t * p1.y + t * t * p2.y;
@@ -47,6 +47,8 @@ export default function HeroSection() {
   const suppressClickRef = useRef(false);
   const captureRef = useRef(null);
   const shareTimerRef = useRef(null);
+  // True while a drag, key or playback has moved the tour on and the page has stayed put.
+  const detachedRef = useRef(false);
 
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
   const displayProgress = reducedMotion ? targetProgress : animatedProgress;
@@ -83,6 +85,32 @@ export default function HeroSection() {
     },
     [getScrollSpan]
   );
+
+  // Moves the tour without moving the page.
+  const moveTour = useCallback(
+    (progress) => {
+      detachedRef.current = true;
+      updateProgress(progress);
+    },
+    [updateProgress]
+  );
+
+  // Stops any leftover wheel glide, so the page is still while the tour is dragged or played.
+  const holdPage = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('marengo:scroll-sync', { detail: { top: window.scrollY } }));
+    lastScrollProgressRef.current = getStickySectionProgress(trackRef.current);
+  }, []);
+
+  // Just before the page next scrolls, line it up with the tour so scrolling carries on from there.
+  // The banner is pinned at that moment, so nothing on screen moves.
+  const rejoinPage = useCallback(() => {
+    if (!detachedRef.current) return;
+    detachedRef.current = false;
+    const top = trackRef.current?.getBoundingClientRect().top ?? 1;
+    if (top > 1 || -top > getScrollSpan() + 1) return;
+    lastScrollProgressRef.current = targetRef.current;
+    syncPageScrollToProgress(targetRef.current);
+  }, [getScrollSpan, syncPageScrollToProgress]);
 
   // Cancel only on unmount or a motion preference change, never on each input event.
   useEffect(() => () => {
@@ -131,14 +159,20 @@ export default function HeroSection() {
     }
   }, []);
 
-  // Scroll-driven car unveiling & cover peel (unified with drag scroll position)
+  // Scroll, drag, keyboard, and guided playback share one camera timeline; only scrolling moves the page.
   useEffect(() => {
     let settleTimer = null;
-    const onScroll = () => {
-      if (dragStateRef.current.active || autoPlayRef.current) return;
+    const onScroll = (event) => {
+      if (dragStateRef.current.active) return;
       const p = getStickySectionProgress(trackRef.current);
       const prev = lastScrollProgressRef.current;
-      if (Math.abs(p - prev) < 0.0005) return;
+      if (p === prev) return;
+      if (detachedRef.current && event?.type === 'resize') {
+        lastScrollProgressRef.current = p;
+        return;
+      }
+      stopAutoPlay();
+      detachedRef.current = false;
 
       const now = performance.now();
       const dt = Math.max(16, now - (lastScrollTimeRef.current || now));
@@ -163,39 +197,65 @@ export default function HeroSection() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [updateProgress]);
+  }, [updateProgress, stopAutoPlay]);
 
   useEffect(() => {
-    const onNavigationKey = (event) => {
-      if (event.defaultPrevented) return;
-      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) {
-        stopAutoPlay();
-      }
+    const onHandle = (event) => Boolean(event.target.closest?.('.hero-drag-handle'));
+    const takeOver = () => {
+      stopAutoPlay();
+      rejoinPage();
     };
-    window.addEventListener('wheel', stopAutoPlay, { passive: true });
-    window.addEventListener('touchstart', stopAutoPlay, { passive: true });
-    window.addEventListener('keydown', onNavigationKey);
+    const onWheel = (event) => {
+      if (dragStateRef.current.active) {
+        event.preventDefault();
+        return;
+      }
+      stopAutoPlay();
+      if (!event.ctrlKey && !event.metaKey) rejoinPage();
+    };
+    const onTouchStart = (event) => {
+      if (!onHandle(event)) takeOver();
+    };
+    const onKey = (event) => {
+      const pages = ['PageDown', 'PageUp'].includes(event.key);
+      const moves = ['ArrowDown', 'ArrowUp', 'Home', 'End', ' '].includes(event.key);
+      if (pages || (moves && !onHandle(event))) takeOver();
+    };
+    const onClick = (event) => {
+      if (event.target.closest?.('a[href^="#"]')) takeOver();
+    };
+    // Capture, so the page is lined up before anything else reacts to the same event.
+    const early = { capture: true };
+    window.addEventListener('wheel', onWheel, { capture: true, passive: false });
+    window.addEventListener('touchstart', onTouchStart, { capture: true, passive: true });
+    window.addEventListener('keydown', onKey, early);
+    window.addEventListener('click', onClick, early);
     return () => {
       stopAutoPlay();
-      window.removeEventListener('wheel', stopAutoPlay);
-      window.removeEventListener('touchstart', stopAutoPlay);
-      window.removeEventListener('keydown', onNavigationKey);
+      window.removeEventListener('wheel', onWheel, early);
+      window.removeEventListener('touchstart', onTouchStart, early);
+      window.removeEventListener('keydown', onKey, early);
+      window.removeEventListener('click', onClick, early);
     };
-  }, [stopAutoPlay, reducedMotion]);
+  }, [stopAutoPlay, rejoinPage, reducedMotion]);
   useEffect(() => () => window.clearTimeout(shareTimerRef.current), []);
 
   const handlePointerDown = (event) => {
     if (event.button !== undefined && event.button !== 0) return;
-    const interactiveAncestor = event.target.closest('a, button:not(.hero-drag-handle)');
-    if (interactiveAncestor) return;
+    if (event.target.closest('a, button:not(.hero-drag-handle)')) return;
+    // The handle scrubs the tour; dragging anywhere else orbits the camera (useCameraOrbit).
+    if (!event.target.closest('.hero-drag-handle')) {
+      stopAutoPlay();
+      setHasInteracted(true);
+      return;
+    }
 
     stopAutoPlay();
     setHasInteracted(true);
     setIsDragging(true);
     suppressClickRef.current = false;
-    lastScrollProgressRef.current = displayRef.current;
-    updateProgress(displayRef.current);
-    syncPageScrollToProgress(displayRef.current);
+    holdPage();
+    moveTour(displayRef.current);
 
     dragStateRef.current = {
       active: true,
@@ -231,9 +291,7 @@ export default function HeroSection() {
 
     dragStateRef.current.lastProgress = next;
     dragStateRef.current.lastTime = now;
-    lastScrollProgressRef.current = next;
-    updateProgress(next);
-    syncPageScrollToProgress(next);
+    moveTour(next);
   };
 
   const endDrag = (event) => {
@@ -250,12 +308,11 @@ export default function HeroSection() {
   const playToProgress = (goal, duration) => {
     stopAutoPlay();
     setHasInteracted(true);
+    holdPage();
     const start = displayRef.current;
 
     if (prefersReducedMotion() || Math.abs(goal - start) < 0.0001) {
-      lastScrollProgressRef.current = goal;
-      updateProgress(goal);
-      syncPageScrollToProgress(goal);
+      moveTour(goal);
       return;
     }
 
@@ -265,9 +322,7 @@ export default function HeroSection() {
       const value = start + (goal - start) * easeCamera(elapsed);
       const rate = (goal - start) * 30 * elapsed ** 2 * (1 - elapsed) ** 2 * 1400 / duration;
       setVelocityRate(rate);
-      lastScrollProgressRef.current = value;
-      updateProgress(value);
-      syncPageScrollToProgress(value);
+      moveTour(value);
       if (elapsed < 1) {
         autoPlayRef.current = window.requestAnimationFrame(tick);
       } else {
@@ -281,7 +336,7 @@ export default function HeroSection() {
   const triggerGuidedUnveil = () => {
     const start = displayRef.current;
     const goal = start > 0.85 ? 0 : 1;
-    playToProgress(goal, Math.max(650, 8200 * Math.abs(goal - start)));
+    playToProgress(goal, Math.max(650, 18000 * Math.abs(goal - start)));
   };
 
   const handleSliderKeyDown = (event) => {
@@ -307,9 +362,8 @@ export default function HeroSection() {
     if (next !== null) {
       stopAutoPlay();
       setHasInteracted(true);
-      lastScrollProgressRef.current = next;
-      updateProgress(next);
-      syncPageScrollToProgress(next);
+      holdPage();
+      moveTour(next);
     }
   };
 
@@ -365,13 +419,12 @@ export default function HeroSection() {
       ref={trackRef}
       data-page-id="home"
       data-section-id="home-hero"
-      className="hero-track relative min-h-[240svh] bg-[var(--color-background)] md:min-h-[320svh]"
+      className="hero-track relative min-h-[480svh] bg-[var(--color-background)] md:min-h-[720svh]"
     >
       <div
         ref={stageRef}
-        className={`hero-stage sticky top-0 h-[100svh] w-full touch-pan-y select-none overflow-hidden bg-[var(--color-background)] ${
-          isDragging ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
+        className={`hero-stage sticky top-0 h-[100svh] w-full touch-pan-y select-none overflow-hidden bg-[var(--color-background)] ${isDragging ? 'cursor-grabbing' : 'cursor-grab active:cursor-grabbing'
+          }`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}
@@ -393,7 +446,7 @@ export default function HeroSection() {
           aria-hidden="true"
         >
           <path
-            d="M 55.4 26.5 Q 82 48 70 100"
+            d="M 55.4 26.5 Q 82 48 70 87"
             fill="none"
             stroke="currentColor"
             strokeWidth="1"
@@ -446,9 +499,8 @@ export default function HeroSection() {
 
           {/* Top-right Reel HUD */}
           <div
-            className={`hero-reel absolute text-right font-mono text-[var(--color-text)] transition-opacity duration-[480ms] ease-[var(--ease-luxury)] ${
-              hasInteracted || displayProgress > 0.01 ? 'opacity-88' : 'opacity-35'
-            }`}
+            className={`hero-reel absolute text-right font-mono text-[var(--color-text)] transition-opacity duration-[480ms] ease-[var(--ease-luxury)] ${hasInteracted || displayProgress > 0.01 ? 'opacity-88' : 'opacity-35'
+              }`}
             aria-live="polite"
           >
             <div className="inline-flex items-center gap-2">
@@ -470,11 +522,11 @@ export default function HeroSection() {
             type="button"
             className="hero-drag-handle group absolute z-20 touch-none inline-flex -translate-x-2.5 -translate-y-1/2 cursor-pointer items-center gap-3 border-0 bg-transparent py-1.5 pr-2.5 pl-1 text-[var(--color-text)] transition-opacity duration-200"
             role="slider"
-            aria-label="Drag or scroll to unveil the Marengo Solare GT"
+            aria-label="Drag or scroll to explore the Marengo Solare GT"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(displayProgress * 100)}
-            aria-valuetext={`${Math.round(displayProgress * 100)}% unveiled`}
+            aria-valuetext={`${Math.round(displayProgress * 100)}% of camera tour`}
             aria-orientation="vertical"
             style={{
               left: `${arcHandle.x.toFixed(2)}%`,
@@ -498,7 +550,7 @@ export default function HeroSection() {
               data-editable="home-hero-drag-label"
               className="hero-drag-handle__label whitespace-nowrap uppercase [text-shadow:0_0.15rem_0.75rem_var(--color-shadow-ink)]"
             >
-              DRAG TO REVEAL
+              DRAG TO EXPLORE
             </span>
           </button>
 
@@ -521,7 +573,7 @@ export default function HeroSection() {
                 data-editable="home-hero-act1-title"
                 className="font-serif text-[clamp(1.65rem,2.8vw,2.35rem)] italic text-[var(--color-text)]"
               >
-                Approach
+                The approach
               </span>
             </div>
             <div
@@ -538,7 +590,7 @@ export default function HeroSection() {
                 data-editable="home-hero-act2-title"
                 className="font-serif text-[clamp(1.65rem,2.8vw,2.35rem)] italic text-[var(--color-text)]"
               >
-                The line
+                Along the line
               </span>
             </div>
             <div
@@ -555,7 +607,7 @@ export default function HeroSection() {
                 data-editable="home-hero-act3-title"
                 className="font-serif text-[clamp(1.65rem,2.8vw,2.35rem)] italic text-[var(--color-text)]"
               >
-                In full
+                Rise & retreat
               </span>
             </div>
           </div>
@@ -584,7 +636,7 @@ export default function HeroSection() {
               </h2>
             </div>
 
-            <div className="hero-finale-details relative mb-6 max-w-[26rem] self-end text-right [text-shadow:0_0.2rem_1rem_var(--color-shadow-ink)] md:mt-16 md:mb-0 md:self-center">
+            <div className="hero-finale-details relative mb-6 max-w-[26rem] self-end text-right [text-shadow:0_0.2rem_1rem_var(--color-shadow-ink)] md:mt-0 md:mb-16 md:self-start md:pt-[clamp(0.4rem,2vh,1.5rem)]">
               <span
                 data-editable="home-hero-finale-year"
                 className="text-stroke-year -mb-2 block font-display text-[clamp(6.4rem,13.5vw,12rem)] leading-[0.82] font-light tracking-[0.06em]"

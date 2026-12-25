@@ -14,7 +14,7 @@ npm run preview
 
 ## Navigation & Section Structure
 
-- `#hero` (`HeroSection.jsx` / `HeroClothReveal.jsx`): A midnight-blue MARENGO SOLARE GT reveal. A textured linen mesh lifts from the rear corner, followed by a rear push-in, lateral side glide, and front pullback. Scroll, drag, keyboard, or the three camera buttons control the same timeline. Click the handle to play or reverse the 8.2-second presentation. Camera buttons ease through the timeline; wheel, touch, and navigation keys interrupt playback. The sticky track is `320svh` on desktop and `240svh` on mobile.
+- `#hero` (`HeroSection.jsx` / `HeroCameraStage.jsx`): One unbroken camera move round a parked 3D car, from the nose, along the side to the tail. Drag to orbit, pinch or Ctrl + wheel to zoom. Scroll, drag, keyboard, and click-to-play share a reversible timeline. The sticky track is `720svh` on desktop and `480svh` on mobile.
 - `#design` (`DesignSection.jsx`): Scroll-synced and tab-selectable (`01`–`04`) detail inspection with animated background zoom/pan, diagonal SVG callout reticle, and close-up `.webp` feature cards.
 - `#specification` (`SpecificationSection.jsx`): Scroll-synced and clickable/hoverable 6-row specification table paired with an SVG analog-digital tachometer, shift-light LEDs, and animated counter/RPM readout.
 - `#atelier` (`AtelierSection.jsx`): Kinetic outlined marquee, two coachbuilding editorial cards (`1,650` and `14` with a scroll-driven pleated linen curtain reveal across the second card), and curved arch transition.
@@ -31,40 +31,38 @@ npm run preview
 ## Content Coverage & Shared Targets
 
 - **Header (`shared-header`)**: Desktop and drawer logo (`shared-header-logo`, `shared-header-drawer-logo`), brand name (`shared-header-brand-name`, `shared-header-drawer-brand-name`), tagline, desktop nav links, and drawer nav links each use distinct `data-editable` IDs. Desktop/drawer brand names and logos are intended to stay synchronized when branding changes.
-- **Hero (`home-hero`)**: Editable headlines, captions, brand/model, share labels, camera labels, and native WebP image sources. The cloth source image remains the canonical editable asset; its load event refreshes the WebGL texture without resetting progress. CSS provides a lift fallback when WebGL is unavailable. Reduced motion presents still views without the mesh.
+- **Hero (`home-hero`)**: Editable headlines, act captions, brand/model, share labels, and the hero still, which is shown before WebGL starts, without WebGL, and with reduced motion. The moving view is a 3D scene. Portrait layouts widen the lens to keep the car in frame.
 - **Design (`home-design`)**: Eyebrow, title, four step numbers/tabs, four detail titles/descriptions, backdrop `.webp`, and four detail inset `.webp` images.
 - **Specification (`home-specification`)**: Eyebrow, title, footnote, six specification rows, and six tachometer gauge unit/caption pairs.
 - **Atelier (`home-atelier`)**: Eyebrow, two-line heading, and two editorial cards (image, metric number, label).
 - **Private Viewing (`home-viewing`)**: Eyebrow, heading, description, field labels and editable input hints, three interest pills, submit/email labels, and inline validation/confirmation messages.
 - **Footer (`shared-footer`)**: Giant wordmark, footer `.svg` logo, brand text, legal notice, and back-to-top link.
 
-## Validation Results
+## Camera animation
 
-- **ESLint (`npm run lint`)**: Passed with 0 errors and 0 warnings after final edit.
-- **Production Build (`npm run build`)**: Passed cleanly via Vite.
-- **Source & Asset Audit**: Ten checks cover editable markers, asset integrity, theme colors, section structure, scroll utilities, camera settling/reversal, consistent timing at 30/60/144 Hz, and static reduced-motion views. Run `npm test` (or `node --test --test-isolation=none test/*.test.js` where subprocess creation is restricted).
-- **Browser validation**: Six Playwright checks in installed Chrome cover reversible scrolling, dragging, keyboard controls, all camera selectors, click/replay, 390px mobile and 834px tablet layouts, reduced motion, live cloth-source replacement, WebGL context-loss fallback, gradual camera travel, and interruption by wheel input. Run the dev server on port 5173, then `npm run test:browser`. Screenshots go to ignored `test-results/`. Safari and physical-device performance have not been checked.
+Only the camera moves. The car is one parked 3D model, built in code from the project's own photographs, and it stands in a 3D hall. `src/utils/heroMotion.js` works out where the camera is, in metres; `src/utils/heroScene.js` builds the hall and car with Three.js; `src/utils/heroCabin.js` builds the seats, dashboard and steering wheel seen through the glass; `HeroCameraStage.jsx` draws a frame only when the camera has moved.
 
-## New hero assets and motion
+| Scroll travel | Camera move |
+| --- | --- |
+| 0-22% | Pushes in towards the nose |
+| 22-50% | Travels round to the left side |
+| 50-86% | Continues past the rear corner to directly behind the car |
+| 86-100% | Passes the tail to the far rear corner and pulls back for the title |
 
-The reveal does not load the WhatsApp recording. Its renderer lives in `src/utils/clothRenderer.js`, with no added runtime library. It uses a subdivided sheet with a travelling release wave and fabric ripples. `src/utils/heroMotion.js` defines the camera path, eased dissolves, and critically damped progress smoothing. A running animation loop preserves velocity across input changes; wheel smoothing also uses elapsed time for consistent pacing across display refresh rates. Cloth rendering draws once per frame while visible. This is an authored mesh animation over photographic views, not a continuous 3D car orbit.
+Click-to-play takes 18 seconds.
 
-Built-in image generation produced these project assets from the existing blue-car photos:
+- **Look around**: drag or swipe sideways on the banner to orbit the car. The round handle scrubs the tour while the page stays where it is; the next scroll carries on from that point.
+- **Zoom**: pinch, or Ctrl/Cmd + wheel. A plain wheel scrolls the page. Scrolling returns the camera to its path.
 
-- `public/images/hero-rear-unveiled.webp`: Uncovered rear three-quarter view.
-- `public/images/hero-side-unveiled.webp`: Uncovered side view.
-- `public/images/hero-linen-cutout.webp`: Transparent linen texture, registered to the rear view.
-- The front view reuses `public/images/hero-unveiled-04.webp`.
+Edit `CAMERA_PATH` to change the move and `ORBIT` to change the limits.
 
-The transparent image retains alpha when encoded as WebP. Replace its `src` on the existing image node to refresh the animation texture. Keep a 16:9 canvas and the original fabric placement for registration with the car. The renderer caps pixel density; the visible sheet has a subtle continuous breeze, and its animation loop stops when hidden or reduced motion is enabled.
+`public/models/solare-gt.bin` holds the body shape and where each photograph lands on it. The photographs are `skin-*.webp`, `bumper.webp` and `wheel.webp` in `public/images/camera/`; they must stay aligned with the model. `glass.webp` marks the window openings on the body, which become see-through glass reflecting the skylight; `src/utils/heroWindowFrames.js` holds the matching outlines for the chrome surrounds, rubber seals and wipers, so keep the two together. `travertine.webp` is the wall stone. `hero-start-wide.webp` and `hero-start-tall.webp` in `public/images/` are stills of the opening view, shown while the 3D scene loads; retake them if the car, the hall or that view changes. The far side of the car mirrors the photographed side.
 
-<details>
-<summary>Image generation prompts (built-in tool)</summary>
+## Validation
 
-**Rear view** ? Use case: precise-object-edit. Asset: production website car reveal background. Edit IMAGE 1: remove the linen sheet completely to reveal the midnight sapphire blue 1964 Italian coachbuilt GT shown in IMAGE 2, viewed from the SAME LOW REAR THREE-QUARTER CAMERA of IMAGE 1. Preserve IMAGE 1 gallery architecture, limestone columns, skylight, polished dark stone floor, lighting, perspective, and EXACT placement and size of car beneath the cloth. Car rear is on the LEFT foreground, nose points RIGHT background. Two circular red tail lamps, chrome bumper, wire wheels, tan cabin, dark navy blue glossy body, elegant rounded roof. The car must fit inside the original cloth silhouette. No cloth anywhere, no red glow reflected in a nonexistent sheet, realistic restrained red tail lights on the revealed car. The gallery should match IMAGE 1 pixel registration as closely as possible. Output 16:9 wide photograph, highly photorealistic luxury editorial automotive photography. No typography, no badges or logos, no people, no watermarks. Do not change camera or invent a different room.
+- `npm run lint`
+- `npm run build`
+- `npm test`: the front-to-tail path, camera continuity, orbit and zoom limits, a car that never moves, and refresh-rate-independent smoothing. Where Node subprocess creation is restricted, use `node --test --test-isolation=none test/*.test.js`.
+- `npm run test:browser`: thirteen Playwright checks for loading without a jump, the camera move, reverse scrolling, a failed model, orbiting, zooming, touch, dragging, keyboard input, playback and replay, wheel interruption, mobile/tablet layouts, and reduced motion. Run the dev server on port 5173 first, or set `PLAYWRIGHT_BASE_URL` to an existing dev server; tests use installed Chrome.
 
-**Side view** ? Use case: precise-object-edit. Asset: production website second camera angle. Edit IMAGE 1 to REMOVE ALL LINEN CLOTH from hood, car, and floor, reveal the SAME midnight sapphire blue 1964 Italian coachbuilt grand tourer identified in IMAGE 2. Preserve the side-profile camera of IMAGE 1, entire car visible nose LEFT and rear RIGHT, its exact placement, gallery architecture, pale limestone columns and skylight, reflections on dark polished stone, soft warm uplights. Fully uncovered blue hood, graceful long roof, round headlamps, chrome trim, wire wheels, tan interior. The car remains exactly the same blue model as IMAGE 2. Wide 16:9 photorealistic high-end automotive editorial image, no text, no labels, no people, no logos, no watermarks.
-
-**Cloth** ? Use case: background-extraction. Produce a precisely registered cutout for a website animation. Remove the entire gallery, all stone floor, all reflections, everything except the cream linen fabric covering the car in the supplied image. Keep every visible fold, the exact car-shaped drape outline, original cream color, fabric texture, shadows on fabric, red light softly transmitted through fabric. The car must not be separately visible. No new cloth, no redrawing the cloth shape. Preserve the EXACT full original 16:9 canvas and exact cloth placement: sheet silhouette extends from about x=12% to x=88%, roof top y=37%, lower hem y=87%. Do not center or enlarge the cutout or crop away empty margins. Everything outside fabric must be genuinely transparent alpha, not a checkerboard, not black, not white. This cutout will be laid directly over the same original-sized scene, so maintain framing and alignment exactly.
-
-</details>
+Safari and physical-device performance have not been checked.
