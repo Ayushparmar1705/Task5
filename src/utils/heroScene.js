@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildCabin } from './heroCabin.js';
 import { FRAMING, HALL } from './heroMotion.js';
+import { createWheels } from './heroWheels.js';
 import { WINDOW_FRAMES, WIPERS } from './heroWindowFrames.js';
 
 // The photographs already carry their lighting, so colours pass through untouched.
@@ -112,52 +113,6 @@ function shadowTexture() {
   });
 }
 
-// Procedural vintage bias-ply tyre texture: circumferential tread ribs + soft sidewall rings.
-function tyreTexture() {
-  return paint(1024, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#18181a';
-    ctx.fillRect(0, 0, w, h);
-
-    // Circumferential tread channels across the crown (middle vertical band).
-    ctx.fillStyle = '#09090b';
-    for (const frac of [0.34, 0.42, 0.5, 0.58, 0.66]) {
-      ctx.fillRect(0, h * frac - 2, w, 4);
-    }
-
-    // Fine shoulder sipes & tread blocks along the tyre circumference.
-    const random = createRandom(91);
-    ctx.strokeStyle = 'rgba(8,8,10,0.85)';
-    ctx.lineWidth = 2;
-    for (let x = 0; x < w; x += 14) {
-      ctx.beginPath();
-      ctx.moveTo(x, h * 0.28);
-      ctx.lineTo(x + 4, h * 0.36);
-      ctx.moveTo(x, h * 0.72);
-      ctx.lineTo(x + 4, h * 0.64);
-      ctx.stroke();
-    }
-
-    // Subtle raised classic sidewall bead rings.
-    for (const frac of [0.17, 0.21, 0.79, 0.83]) {
-      ctx.strokeStyle = 'rgba(52,52,56,0.55)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, h * frac);
-      ctx.lineTo(w, h * frac);
-      ctx.stroke();
-    }
-
-    // Micro rubber grain so tyres never look like flat plastic rings.
-    for (let i = 0; i < 2400; i += 1) {
-      const gx = random() * w;
-      const gy = random() * h;
-      const shade = random() > 0.5 ? 36 : 12;
-      ctx.fillStyle = `rgba(${shade},${shade},${shade + 2},0.16)`;
-      ctx.fillRect(gx, gy, 2, 2);
-    }
-  });
-}
-
 // Mirror-polished chrome shader sampling the live hall environment cube with Fresnel.
 const CHROME_VERTEX = `
   varying vec3 vWorldPos;
@@ -172,81 +127,37 @@ const CHROME_VERTEX = `
 const CHROME_FRAGMENT = `
   uniform samplerCube hall;
   uniform float mirrored;
-  uniform float polish; // the least light the metal gives back, for thin trim
+  uniform float polish;
+  uniform float shade; // how much darker that is on the underside
+  uniform float blur;
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
   void main() {
     vec3 n = normalize(vWorldNormal);
     vec3 eye = cameraPosition;
-    if (mirrored > 0.5) eye.y = -eye.y;
-    vec3 toEye = normalize(eye - vWorldPos);
+    vec3 at = vWorldPos;
+    if (mirrored > 0.5) { eye.y = -eye.y; at.y = -at.y; n.y = -n.y; }
+    vec3 toEye = normalize(eye - at);
+    if (dot(n, toEye) < 0.0) n = -n;
     vec3 r = reflect(-toEye, n);
-    vec3 env = textureCube(hall, vec3(-r.x, r.yz), 0.0).rgb;
+    vec3 env = textureCube(hall, vec3(-r.x, r.yz), blur).rgb;
     float fresnel = 0.65 + 0.35 * pow(1.0 - max(0.0, dot(n, toEye)), 4.0);
     float skyBand = smoothstep(0.15, 0.7, r.y);
     float floorBand = smoothstep(0.0, -0.45, r.y);
     vec3 chrome = env * mix(0.88, 1.32, skyBand) * mix(1.0, 0.42, floorBand);
     chrome += vec3(0.95, 0.94, 0.92) * pow(max(0.0, r.y), 10.0) * 0.45;
-    chrome = max(chrome * fresnel, polish * vec3(1.0, 0.98, 0.95) * (0.55 + 0.45 * n.y));
+    chrome = max(chrome * fresnel, polish * vec3(1.0, 0.98, 0.95) * (1.0 - shade + shade * n.y));
     gl_FragColor = vec4(clamp(chrome, 0.0, 1.0), 1.0);
   }
 `;
 
-// Realistic shaded classic rubber tyre with overhead skylight sheen & ground contact AO.
-const TYRE_VERTEX = `
-  varying vec2 vUv;
-  varying vec3 vWorldPos;
-  varying vec3 vWorldNormal;
-  void main() {
-    vUv = uv;
-    vec4 world = modelMatrix * vec4(position, 1.0);
-    vWorldPos = world.xyz;
-    vWorldNormal = normalize(mat3(modelMatrix) * normal);
-    gl_Position = projectionMatrix * viewMatrix * world;
-  }
-`;
-const TYRE_FRAGMENT = `
-  uniform sampler2D map;
-  uniform float mirrored;
-  varying vec2 vUv;
-  varying vec3 vWorldPos;
-  varying vec3 vWorldNormal;
-  void main() {
-    vec3 tex = texture2D(map, vUv).rgb;
-    vec3 n = normalize(vWorldNormal);
-    vec3 eye = cameraPosition;
-    vec3 p = vWorldPos;
-    if (mirrored > 0.5) {
-      eye.y = -eye.y;
-      p.y = -p.y;
-    }
-    vec3 toEye = normalize(eye - p);
-    float topLight = max(0.0, n.y);
-    float sideFill = 0.35 + 0.35 * abs(n.z);
-    float groundBounce = smoothstep(0.18, 0.0, p.y) * max(0.0, -n.y);
-    float rimSpec = pow(1.0 - max(0.0, dot(n, toEye)), 4.0) * (0.2 + 0.8 * topLight);
-    float contactAo = smoothstep(0.0, 0.14, p.y);
-    vec3 lit = tex * (0.55 + sideFill * 0.6 + topLight * 1.15);
-    lit += vec3(0.16, 0.15, 0.14) * rimSpec;
-    lit += vec3(0.08, 0.07, 0.055) * groundBounce;
-    lit *= mix(0.28, 1.0, contactAo);
-    gl_FragColor = vec4(clamp(lit, 0.0, 1.0), 1.0);
-  }
-`;
-
-function createChromeMaterial(hallCube, polish = 0) {
+// `polish` is the least light the metal gives back; `blur` softens what it reflects.
+function createChromeMaterial(hallCube, { polish = 0, shade = 0.45, blur = 0, side = THREE.FrontSide } = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: { hall: { value: hallCube }, mirrored: { value: 0 }, polish: { value: polish } },
+    uniforms: { hall: { value: hallCube }, mirrored: { value: 0 }, polish: { value: polish }, shade: { value: shade }, blur: { value: blur } },
     vertexShader: CHROME_VERTEX,
     fragmentShader: CHROME_FRAGMENT,
-  });
-}
-
-function createTyreMaterial(tex) {
-  return new THREE.ShaderMaterial({
-    uniforms: { map: { value: tex }, mirrored: { value: 0 } },
-    vertexShader: TYRE_VERTEX,
-    fragmentShader: TYRE_FRAGMENT,
+    side,
   });
 }
 
@@ -400,6 +311,8 @@ const BODY_VERTEX = `
   attribute vec4 skinB; // front three-quarter, front
   attribute vec4 skinWeight;
   attribute vec2 sheet;
+  attribute vec3 gloss; // the normal with the small dents of the mesh smoothed out
+  varying vec3 vGloss;
   varying vec2 vSheet;
   varying vec4 vSkinA;
   varying vec4 vSkinB;
@@ -412,6 +325,7 @@ const BODY_VERTEX = `
     vSkinB = skinB;
     vWeight = skinWeight;
     vSheet = sheet;
+    vGloss = gloss;
     vPoint = position;
     vNormal = normal;
     vec4 world = modelMatrix * vec4(position, 1.0);
@@ -426,8 +340,10 @@ const BODY_FRAGMENT = `
   uniform sampler2D rear;
   uniform sampler2D fl;
   uniform sampler2D front;
+  uniform sampler2D details; // which parts of each photograph are not paint
   uniform sampler2D glass; // window openings, laid out over the rows and columns of the body
   varying vec2 vSheet;
+  varying vec3 vGloss;
   uniform samplerCube hall;
   uniform float mirrored;
   varying vec4 vSkinA;
@@ -438,14 +354,16 @@ const BODY_FRAGMENT = `
   varying vec3 vWorld;
 
   vec3 look(sampler2D image, vec2 uv) { return texture2D(image, vec2(uv.x, 1.0 - uv.y)).rgb; }
+  // One photograph's quarter of the details map.
+  vec3 part(vec2 uv, vec2 corner) { return texture2D(details, clamp(vec2(uv.x, 1.0 - uv.y), 0.002, 0.998) * 0.5 + corner).rgb; }
 
   // How much of the hall's skylight a reflected ray meets: bright panes between dark bars.
-  float skylight(vec3 from, vec3 ray) {
+  float skylight(vec3 from, vec3 ray, float reach, vec2 size, float haze) {
     vec2 hit = (from + ray * ((${HALL.ceiling.toFixed(2)} - from.y) / max(ray.y, 0.05))).xz - vec2(${HALL.centre.toFixed(2)}, 0.0);
     vec2 blur = clamp(fwidth(hit), 0.0, 0.5);
-    vec2 edge = smoothstep(vec2(0.0), 0.12 + blur * 2.0, vec2(${(HALL.halfLength * 0.675).toFixed(3)}, 2.2) - abs(hit));
-    vec2 bar = abs(fract(hit / 1.1) - 0.5) * 1.1;
-    vec2 panes = mix(smoothstep(vec2(0.03), 0.055 + blur, 0.55 - bar), vec2(0.9), smoothstep(0.15, 0.4, blur));
+    vec2 edge = smoothstep(vec2(0.0), haze + blur * 2.0, vec2(${(HALL.halfLength * 0.675).toFixed(3)}, reach) - abs(hit));
+    vec2 bar = abs(fract(hit / size) - 0.5) * size;
+    vec2 panes = mix(smoothstep(vec2(0.03), 0.055 + blur, size * 0.5 - bar), vec2(0.9), smoothstep(0.15, 0.4, blur));
     edge *= smoothstep(0.05, 0.12, ray.y);
     return edge.x * edge.y * mix(0.3, 1.0, panes.x * panes.y);
   }
@@ -506,8 +424,31 @@ const BODY_FRAGMENT = `
     covered = max(covered, lid);
     vec3 daylight = shine * vec3(0.72, 0.88, 1.12);
     vec3 lacquer = vec3(0.016, 0.046, 0.138) * (0.48 + 0.78 * max(0.0, n.y)) + daylight * (fresnel * 0.92 + 0.11);
-    vec3 photoLit = photo * 0.98 + shine * fresnel * 0.24;
-    vec3 color = mix(lacquer, photoLit, covered);
+    // The photographs hold the shine of one camera position. On the blue paint it is taken down to
+    // the colour underneath, and the hall is reflected afresh so the shine glides as the camera moves.
+    float level = dot(photo, vec3(0.3, 0.59, 0.11));
+    // Lamps, grille and bright metal (r), shut lines (g) and the crease along the side (b).
+    vec3 marks = (part(vSkinA.xy, vec2(0.0, 0.5)) * weight.x + part(vSkinA.zw, vec2(0.5, 0.5)) * weight.y
+      + part(vSkinB.xy, vec2(0.0, 0.0)) * weight.z + part(vSkinB.zw, vec2(0.5, 0.0)) * weight.w) / max(weightSum, 0.01);
+    float enamel = max(1.0 - marks.r, lid);
+    vec3 pigment = vec3(0.031, 0.075, 0.19) * (0.42 + 0.72 * max(0.0, n.y));
+    float capped = min(level, 0.085 + 0.03 * n.y);
+    vec3 bare = mix(photo * (capped / max(level, 0.001)), pigment * (0.35 + capped * 7.0), 0.55);
+    bare = bare * (1.0 - 0.85 * marks.g) + vec3(0.07, 0.11, 0.19) * marks.b;
+    vec3 even = normalize(outside ? vGloss : -vGloss);
+    vec3 ray = reflect(-toEye, even);
+    float graze = pow(1.0 - max(0.0, dot(even, toEye)), 5.0);
+    // A wider skylight than the real one, as the photographs show a broad band along the wings.
+    float overhead = skylight(vPoint, ray, 4.6, vec2(2.4, 1.84), 0.7);
+    // The hall is wrapped round the car at its real size, so reflections shift as they should.
+    vec3 far = (sign(ray) * vec3(${HALL.halfLength.toFixed(2)}, 0.0, ${HALL.halfWidth.toFixed(2)}) - vec3(vPoint.x - ${HALL.centre.toFixed(2)}, 0.0, vPoint.z)) / ray;
+    vec3 seen = vec3(vPoint.x - ${HALL.centre.toFixed(2)}, vPoint.y - 0.9, vPoint.z) + ray * min(abs(far.x), abs(far.z));
+    // Below the horizon the coat sees the dark floor, with the walls faint in it.
+    vec3 around = textureCube(hall, vec3(-seen.x, abs(seen.y), seen.z), 0.5).rgb * mix(0.3, 1.0, smoothstep(-0.1, 0.03, ray.y));
+    vec3 coat = around * vec3(0.8, 0.9, 1.05) * (0.12 + 0.75 * graze);
+    coat += vec3(0.76, 0.82, 0.9) * mix(overhead, smoothstep(0.0, 0.6, overhead), 0.4) * (0.5 + 0.45 * graze);
+    vec3 photoLit = mix(photo * 0.98 + shine * fresnel * 0.24, bare + coat, enamel);
+    vec3 color = mix(pigment + coat, photoLit, covered);
 
     // Smooth dark ambient shading inside the wheel arch lips.
     color *= mix(0.14, 1.0, smoothstep(0.375, 0.415, arch) * smoothstep(0.17, 0.32, vPoint.y));
@@ -528,7 +469,7 @@ const BODY_FRAGMENT = `
       bounce = reflect(-toEye, n);
       float tint = outside ? 0.1 : 0.04;
       float mirror = outside ? 0.05 + 0.6 * pow(1.0 - max(0.0, dot(n, toEye)), 4.0) : 0.0;
-      float sky = outside ? 0.66 * skylight(vPoint, bounce) : 0.0;
+      float sky = outside ? 0.66 * skylight(vPoint, bounce, 2.2, vec2(1.1), 0.12) : 0.0;
       vec3 sheen = textureCube(hall, vec3(-bounce.x, bounce.yz), 0.0).rgb * mirror + vec3(0.04, 0.05, 0.05) * tint;
       sheen = mix(sheen, vec3(0.84, 0.88, 0.9), sky);
       gl_FragColor = vec4(mix(color, sheen, pane), mix(1.0, mix(tint + mirror * 0.8, 1.0, sky), pane));
@@ -538,8 +479,31 @@ const BODY_FRAGMENT = `
   }
 `;
 
+// The body's normals averaged with their neighbours along the mesh, for even reflections.
+function smoothNormals(geometry, rows, columns, passes = 44) {
+  let from = Float32Array.from(geometry.attributes.normal.array);
+  let to = new Float32Array(from.length);
+  const width = columns * 3;
+  for (let pass = 0; pass < passes; pass += 1) {
+    for (let row = 0; row < rows; row += 1) {
+      const up = row > 0 ? -width : 0;
+      const down = row < rows - 1 ? width : 0;
+      for (let column = 0; column < columns; column += 1) {
+        const i = row * width + column * 3;
+        const left = column > 0 ? -3 : 0;
+        const right = column < columns - 1 ? 3 : 0;
+        for (let k = i; k < i + 3; k += 1) {
+          to[k] = from[k] * 0.4 + (from[k + up] + from[k + down] + from[k + left] + from[k + right]) * 0.15;
+        }
+      }
+    }
+    [from, to] = [to, from];
+  }
+  return from; // the shader normalises
+}
+
 // The painted shell, and the window glass cut out of it.
-function buildBody(buffer, skins, glass, hallCube) {
+function buildBody(buffer, skins, { glass, details }, hallCube) {
   const [rows, columns, flip] = new Uint32Array(buffer, 0, 3);
   const count = rows * columns;
   const geometry = new THREE.BufferGeometry();
@@ -568,8 +532,9 @@ function buildBody(buffer, skins, glass, hallCube) {
   }
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
+  geometry.setAttribute('gloss', new THREE.BufferAttribute(smoothNormals(geometry, rows, columns), 3));
 
-  const uniforms = { hall: { value: hallCube }, mirrored: { value: 0 }, glass: { value: glass } };
+  const uniforms = { hall: { value: hallCube }, mirrored: { value: 0 }, glass: { value: glass }, details: { value: details } };
   SKINS.forEach((name, i) => (uniforms[name] = { value: skins[i] }));
   const shader = { uniforms, vertexShader: BODY_VERTEX, fragmentShader: BODY_FRAGMENT, side: THREE.DoubleSide };
   const shell = new THREE.Mesh(geometry, new THREE.ShaderMaterial(shader));
@@ -628,42 +593,22 @@ function buildWindowTrim(chrome) {
 function buildCar(buffer, textures, hallCube) {
   const car = new THREE.Group();
   const chrome = createChromeMaterial(hallCube);
-  const rubberTex = tyreTexture();
-  rubberTex.wrapS = THREE.RepeatWrapping;
-  rubberTex.wrapT = THREE.ClampToEdgeWrapping;
-  const rubber = createTyreMaterial(rubberTex);
+  const { makeWheel, tread } = createWheels(hallCube, createChromeMaterial);
   const dark = new THREE.MeshBasicMaterial({ color: 0x040406, side: THREE.DoubleSide });
-  car.add(...buildBody(buffer, SKINS.map((name) => textures[name]), textures.glass, hallCube), buildCabin());
-  car.add(buildWindowTrim(createChromeMaterial(hallCube, 0.72)));
+  car.add(...buildBody(buffer, SKINS.map((name) => textures[name]), textures, hallCube), buildCabin());
+  car.add(buildWindowTrim(createChromeMaterial(hallCube, { polish: 0.72 })));
 
-  const tyre = new THREE.LatheGeometry(
-    [[0.222, -0.088], [0.258, -0.098], [0.294, -0.101], [0.318, -0.092], [0.332, -0.076], [0.338, -0.052], [0.339, 0],
-      [0.338, 0.052], [0.332, 0.076], [0.318, 0.092], [0.294, 0.101], [0.258, 0.098], [0.222, 0.088]]
-      .map(([r, y]) => new THREE.Vector2(r, y)),
-    72
-  ).rotateX(Math.PI / 2);
-  const face = new THREE.CircleGeometry(0.236, 64);
-  // Crop the photograph to the rim, so it meets the tyre without a dark ring between them.
-  const faceUv = face.attributes.uv;
-  for (let i = 0; i < faceUv.count; i += 1) {
-    faceUv.setXY(i, 0.5 + (faceUv.getX(i) - 0.5) * 0.9, 0.5 + (faceUv.getY(i) - 0.5) * 0.9);
-  }
-  const wheel = new THREE.MeshBasicMaterial({ map: textures.wheel });
   const well = new THREE.CylinderGeometry(0.4, 0.4, 0.37, 40, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2);
   for (const x of WHEELS) {
     for (const side of [-1, 1]) {
-      const tread = new THREE.Mesh(tyre, rubber);
-      tread.position.set(x, HUB_HEIGHT - 0.003, side * 0.715);
-      const spokes = new THREE.Mesh(face, wheel);
-      spokes.position.set(x, HUB_HEIGHT - 0.003, side * 0.798);
-      if (side < 0) spokes.rotation.y = Math.PI;
-      const lip = new THREE.Mesh(new THREE.TorusGeometry(0.234, 0.006, 10, 72), chrome);
-      lip.position.set(x, HUB_HEIGHT - 0.003, side * 0.801);
+      const wheel = makeWheel();
+      wheel.position.set(x, HUB_HEIGHT - 0.003, side * 0.715);
+      if (side < 0) wheel.rotation.y = Math.PI;
       const arch = new THREE.Mesh(well, dark);
       arch.position.set(x, HUB_HEIGHT, side * 0.615);
       const back = new THREE.Mesh(new THREE.CircleGeometry(0.4, 40, 0, Math.PI), dark);
       back.position.set(x, HUB_HEIGHT, side * 0.44);
-      car.add(tread, spokes, lip, arch, back);
+      car.add(wheel, arch, back);
     }
   }
   // Inner wings close the gaps round the wheel arches.
@@ -672,7 +617,7 @@ function buildCar(buffer, textures, hallCube) {
     wing.position.set(1.375, 0.53, side * 0.605);
     car.add(wing);
   }
-  return { car, chrome, dark, rubberTex };
+  return { car, chrome, dark, tread };
 }
 
 function mirrorBelowFloor(group) {
@@ -701,7 +646,7 @@ function mirrorBelowFloor(group) {
 
 async function loadAssets() {
   const loader = new THREE.TextureLoader();
-  const names = [...SKINS.map((name) => `skin-${name}`), 'glass', 'bumper', 'wheel', 'travertine'];
+  const names = [...SKINS.map((name) => `skin-${name}`), 'glass', 'details', 'bumper', 'travertine'];
   const [buffer, ...images] = await Promise.all([
     fetch('/models/solare-gt.bin').then((response) => {
       if (!response.ok) throw new Error('Car model unavailable');
@@ -852,7 +797,7 @@ export async function createHeroScene(canvas) {
           node.material?.dispose();
         });
         Object.values(textures).forEach((texture) => texture.dispose());
-        parts.rubberTex?.dispose();
+        parts.tread.dispose();
         cube.dispose();
         renderer.dispose();
       },

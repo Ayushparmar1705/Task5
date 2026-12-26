@@ -41,13 +41,13 @@ test('one camera move shows the same car throughout and reverses', async ({ page
   const heroImages = [...images].sort();
   expect(heroImages).toEqual([
     '/images/camera/bumper.webp',
+    '/images/camera/details.webp',
     '/images/camera/glass.webp',
     '/images/camera/skin-fl.webp',
     '/images/camera/skin-front.webp',
     '/images/camera/skin-rear.webp',
     '/images/camera/skin-side.webp',
     '/images/camera/travertine.webp',
-    '/images/camera/wheel.webp',
     '/images/hero-start-wide.webp',
   ]);
 

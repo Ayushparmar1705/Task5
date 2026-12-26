@@ -40,7 +40,7 @@ npm run preview
 
 ## Camera animation
 
-Only the camera moves. The car is one parked 3D model, built in code from the project's own photographs, and it stands in a 3D hall. `src/utils/heroMotion.js` works out where the camera is, in metres; `src/utils/heroScene.js` builds the hall and car with Three.js; `src/utils/heroCabin.js` builds the seats, dashboard and steering wheel seen through the glass; `HeroCameraStage.jsx` draws a frame only when the camera has moved.
+Only the camera moves. The car is one parked 3D model, built in code from the project's own photographs, and it stands in a 3D hall. `src/utils/heroMotion.js` works out where the camera is, in metres; `src/utils/heroScene.js` builds the hall and car with Three.js; `src/utils/heroWheels.js` builds the tyres and wire wheels; `src/utils/heroCabin.js` builds the seats, dashboard and steering wheel seen through the glass; `HeroCameraStage.jsx` draws a frame only when the camera has moved.
 
 | Scroll travel | Camera move |
 | --- | --- |
@@ -56,7 +56,7 @@ Click-to-play takes 18 seconds.
 
 Edit `CAMERA_PATH` to change the move and `ORBIT` to change the limits.
 
-`public/models/solare-gt.bin` holds the body shape and where each photograph lands on it. The photographs are `skin-*.webp`, `bumper.webp` and `wheel.webp` in `public/images/camera/`; they must stay aligned with the model. `glass.webp` marks the window openings on the body, which become see-through glass reflecting the skylight; `src/utils/heroWindowFrames.js` holds the matching outlines for the chrome surrounds, rubber seals and wipers, so keep the two together. `travertine.webp` is the wall stone. `hero-start-wide.webp` and `hero-start-tall.webp` in `public/images/` are stills of the opening view, shown while the 3D scene loads; retake them if the car, the hall or that view changes. The far side of the car mirrors the photographed side.
+`public/models/solare-gt.bin` holds the body shape and where each photograph lands on it. The photographs are `skin-*.webp` and `bumper.webp` in `public/images/camera/`; they must stay aligned with the model. `details.webp` marks what is not paint on each photograph (lamps, grille, vents, chrome) and the door and bonnet lines; everywhere else the photographed shine is taken out and the hall is reflected live, so it moves with the camera. `glass.webp` marks the window openings on the body, which become see-through glass reflecting the skylight; `src/utils/heroWindowFrames.js` holds the matching outlines for the chrome surrounds, rubber seals and wipers, so keep the two together. `travertine.webp` is the wall stone. `hero-start-wide.webp` and `hero-start-tall.webp` in `public/images/` are stills of the opening view, shown while the 3D scene loads; retake them if the car, the hall or that view changes. The far side of the car mirrors the photographed side.
 
 ## Validation
 
